@@ -256,8 +256,8 @@ internal sealed partial class SubtitleCompositor : IDisposable
     private OperationResult EnsureBitmap(object key, out int width, out int height)
     {
         double scale = _target.RasterizationScale > 0 && double.IsFinite(_target.RasterizationScale) ? _target.RasterizationScale : 1.0;
-        int wantedWidth = Math.Max(1, (int)Math.Round(_target.SurfaceWidth * scale));
-        int wantedHeight = Math.Max(1, (int)Math.Round(_target.SurfaceHeight * scale));
+        int wantedWidth = Math.Max(1, (int)Math.Ceiling(_target.SurfaceWidth * scale));
+        int wantedHeight = Math.Max(1, (int)Math.Ceiling(_target.SurfaceHeight * scale));
 
         width = 0;
         height = 0;
@@ -318,8 +318,8 @@ internal sealed partial class SubtitleCompositor : IDisposable
     private OperationResult PrepareSwapChain()
     {
         double scale = _target.RasterizationScale > 0 && double.IsFinite(_target.RasterizationScale) ? _target.RasterizationScale : 1.0;
-        int width = Math.Max(1, (int)Math.Round(_target.SurfaceWidth * scale));
-        int height = Math.Max(1, (int)Math.Round(_target.SurfaceHeight * scale));
+        int width = Math.Max(1, (int)Math.Ceiling(_target.SurfaceWidth * scale));
+        int height = Math.Max(1, (int)Math.Ceiling(_target.SurfaceHeight * scale));
 
         try
         {

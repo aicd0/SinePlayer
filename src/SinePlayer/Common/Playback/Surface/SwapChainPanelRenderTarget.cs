@@ -153,8 +153,11 @@ internal sealed class SwapChainPanelRenderTarget : IVideoRenderTarget
 
     private void UpdateSurfaceSize()
     {
-        _surfaceWidth = (int)Math.Round(_panel.ActualWidth);
-        _surfaceHeight = (int)Math.Round(_panel.ActualHeight);
+        // Rounded up, not to nearest: the buffer the engine allocates is this size times the scale, and a surface that
+        // comes out even a fraction of a pixel narrower than the element leaves the element's last row or column with
+        // nothing of its own to show, which surfaces as a line of the host's backdrop along that edge.
+        _surfaceWidth = (int)Math.Ceiling(_panel.ActualWidth);
+        _surfaceHeight = (int)Math.Ceiling(_panel.ActualHeight);
 
         double scale = _panel.CompositionScaleX;
         _scale = double.IsFinite(scale) && scale > 0 ? scale : 1.0;

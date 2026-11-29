@@ -469,6 +469,26 @@ public class D3D11VideoRendererTests
     }
 
     [Test]
+    public void NeverAllocatesASurfaceSmallerThanItsPanel()
+    {
+        // A panel that is not a whole number of pixels at the display's scale: 1003 and 1439 logical units at 150% are
+        // 1504.5 and 2158.5 physical ones. Rounding to the nearest pixel leaves the buffer half a pixel short of the
+        // bottom and right edges, where the panel then has nothing to show and the host's backdrop comes through as a
+        // one-pixel line. Rounded up, the buffer covers the panel and the surplus half pixel is clipped instead.
+        FakeRenderTarget target = new() { SurfaceWidth = 1003, SurfaceHeight = 1439, RasterizationScale = 1.5 };
+        VideoStreamInfo stream = CreateStreamInfo(1003, 1439);
+
+        OperationResult result = _renderer.Configure(stream, target);
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(result.IsSuccessful, Is.True, result.Message);
+            Assert.That(_renderer.OutputPixelWidth, Is.EqualTo(1505), "1504.5 physical pixels are covered by 1505, not 1504");
+            Assert.That(_renderer.OutputPixelHeight, Is.EqualTo(2159), "2158.5 physical pixels are covered by 2159, not 2158");
+        }
+    }
+
+    [Test]
     public void KeepsTheBufferSizeAndTransformInStepWhenTheScaleChanges()
     {
         FakeRenderTarget target = new() { SurfaceWidth = 200, SurfaceHeight = 100, RasterizationScale = 1.0 };
