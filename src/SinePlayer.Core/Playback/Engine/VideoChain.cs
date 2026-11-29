@@ -982,8 +982,8 @@ internal sealed class VideoChain : IVideoChain, IChainFeed, IPipelineWakeTarget
             // ones. A picture of the stream's own size — OriginalSize — is the case where the two spaces differ; every other
             // mode scales the picture with the surface, so the scale cancels out of the fraction it produces.
             double scale = target.RasterizationScale > 0 && double.IsFinite(target.RasterizationScale) ? target.RasterizationScale : 1.0;
-            double surfaceWidth = Math.Max(1.0, Math.Round(target.SurfaceWidth * scale));
-            double surfaceHeight = Math.Max(1.0, Math.Round(target.SurfaceHeight * scale));
+            double surfaceWidth = Math.Max(1.0, Math.Ceiling(target.SurfaceWidth * scale));
+            double surfaceHeight = Math.Max(1.0, Math.Ceiling(target.SurfaceHeight * scale));
 
             VideoTransform transform = GetStreamTransform(stream);
             (double pictureWidth, double pictureHeight) = transform.GetPictureSize(stream.Width, stream.Height);

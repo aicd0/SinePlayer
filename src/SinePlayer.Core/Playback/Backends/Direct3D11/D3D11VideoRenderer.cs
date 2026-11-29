@@ -728,8 +728,8 @@ internal sealed partial class D3D11VideoRenderer : IVideoRenderer, ID3D11GpuDevi
         }
 
         return (
-            Math.Max(1, (int)Math.Round(target.SurfaceWidth * scale)),
-            Math.Max(1, (int)Math.Round(target.SurfaceHeight * scale)),
+            Math.Max(1, (int)Math.Ceiling(target.SurfaceWidth * scale)),
+            Math.Max(1, (int)Math.Ceiling(target.SurfaceHeight * scale)),
             scale);
     }
 
