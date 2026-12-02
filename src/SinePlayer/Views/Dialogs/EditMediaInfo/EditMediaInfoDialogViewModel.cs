@@ -15,8 +15,10 @@ using SinePlayer.Common.Misc;
 using SinePlayer.Common.Plugins;
 using SinePlayer.Common.Storage;
 using SinePlayer.Common.Utils;
+using SinePlayer.Core.Common.Algorithm;
 using SinePlayer.Core.Common.DebugTools;
 using SinePlayer.Core.Common.ErrorHandling;
+using SinePlayer.Core.Common.Lifecycle;
 using SinePlayer.Core.Common.Utils;
 using SinePlayer.Data.Models.Media;
 using SinePlayer.Data.Models.Misc;
@@ -27,7 +29,41 @@ namespace SinePlayer.Views.Dialogs.EditMediaInfo;
 
 internal partial class EditMediaInfoDialogViewModel : INotifyPropertyChanged
 {
+    #region Constructor
+
     private const string TAG = nameof(EditMediaInfoDialogViewModel);
+
+    private const int MAX_TAG_SUGGESTIONS = 20;
+    private const int TAG_SUGGESTION_REFRESH_DELAY = 200;
+
+    private readonly List<MediaModel> _mediaItems = [];
+    private bool _tagSuggestionRefreshPending = false;
+    private int _tagSuggestionRefreshId = 0;
+    private string _title1 = string.Empty;
+    private string _title2 = string.Empty;
+    private string _description = string.Empty;
+    private string _tags = string.Empty;
+    private bool _tagDiffMode = true;
+    private bool _resetPlayerSettings = false;
+    private bool _title1Changed = false;
+    private bool _title2Changed = false;
+    private bool _descriptionChanged = false;
+    private bool _tagsChanged = false;
+    private bool _coverImageChanged = false;
+    private string? _coverImagePendingFilePath = null;
+    private bool _backgroundImageChanged = false;
+    private string? _backgroundImagePendingFilePath = null;
+    private Dictionary<string, HashSet<string>> _commonTags = [];
+    private List<TagLinkModel.LinkModel> _commonLinks = [];
+
+    public EditMediaInfoDialogViewModel()
+    {
+        TagSuggestions.CollectionChanged += (_, _) => PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(HasTagSuggestions)));
+    }
+
+    #endregion
+
+    #region Public API
 
     public event PropertyChangedEventHandler? PropertyChanged;
 
@@ -185,27 +221,11 @@ internal partial class EditMediaInfoDialogViewModel : INotifyPropertyChanged
     public string BackgroundImageLabel => GetChangedLabel(StringResourceProvider.Instance.BackgroundImage, _backgroundImageChanged);
 
     public ObservableCollection<LinkItemViewModel> Links { get; } = [];
+    public ObservableCollection<TagViewModel> TagSuggestions { get; } = [];
+    public bool HasTagSuggestions => TagSuggestions.Count > 0;
+    public readonly MutableLiveData<bool> TagSuggestionInsertedLiveData = new();
     public ResourceUri? CoverImageUri { get; private set; }
     public ResourceUri? BackgroundImageUri { get; private set; }
-
-    private readonly List<MediaModel> _mediaItems = [];
-    private string _title1 = string.Empty;
-    private string _title2 = string.Empty;
-    private string _description = string.Empty;
-    private string _tags = string.Empty;
-    private bool _tagDiffMode = true;
-    private bool _tagIdMode = false;
-    private bool _resetPlayerSettings = false;
-    private bool _title1Changed = false;
-    private bool _title2Changed = false;
-    private bool _descriptionChanged = false;
-    private bool _tagsChanged = false;
-    private bool _coverImageChanged = false;
-    private string? _coverImagePendingFilePath = null;
-    private bool _backgroundImageChanged = false;
-    private string? _backgroundImagePendingFilePath = null;
-    private Dictionary<TagWithId, HashSet<TagWithId>> _commonTags = [];
-    private List<TagLinkModel.LinkModel> _commonLinks = [];
 
     public void Initialize(IEnumerable<MediaModel> mediaItems)
     {
@@ -224,7 +244,8 @@ internal partial class EditMediaInfoDialogViewModel : INotifyPropertyChanged
 
         ReleaseDate = ExtractCommonValue(media => media.ReleaseDate is { } date ? new DateTimeOffset(date) : null, (DateTimeOffset?)null);
 
-        InitializeTags(_tagIdMode);
+        InitializeTags();
+        CoroutineUtils.Run(RefreshTagSuggestions);
         InitializeLinks();
         InitializeImages();
     }
@@ -260,7 +281,7 @@ internal partial class EditMediaInfoDialogViewModel : INotifyPropertyChanged
         DateTime? releaseDate = _releaseDate is { } releaseDateValue ? releaseDateValue.DateTime : null;
 
         // Tags
-        List<KeyValuePair<TagWithId, List<TagWithId>>> newTags = ParseTagString(_tags, _tagIdMode);
+        List<KeyValuePair<string, List<string>>> newTags = ParseTagString(_tags);
 
         // Links
         List<TagLinkModel.LinkModel> DiffLink(List<TagLinkModel.LinkModel> linksA, List<TagLinkModel.LinkModel> linksB)
@@ -297,6 +318,7 @@ internal partial class EditMediaInfoDialogViewModel : INotifyPropertyChanged
         CoroutineUtils.Run(() => BusyStateManager.WithBusyState(async () =>
         {
             List<Task> tasks = [];
+            HashSet<TagKey> addedTags = [];
             foreach (MediaModel media in _mediaItems)
             {
                 bool needFlushExt = false;
@@ -329,12 +351,31 @@ internal partial class EditMediaInfoDialogViewModel : INotifyPropertyChanged
                 if (_tagsChanged)
                 {
                     Dictionary<string, HashSet<string>> mediaTags = [];
+                    HashSet<TagKey> previousTags = [];
                     foreach (KeyValuePair<string, MediaTagCategory> item in media.Tags)
                     {
-                        mediaTags[item.Key] = [.. item.Value.Tags];
+                        HashSet<string> tags = [.. item.Value.Tags];
+                        mediaTags[item.Key] = tags;
+                        foreach (string tag in tags)
+                        {
+                            previousTags.Add(new(item.Key, tag));
+                        }
                     }
 
-                    tasks.Add(media.SetTags(MergeTags(mediaTags, _commonTags, newTags, _tagDiffMode, _tagIdMode)));
+                    Dictionary<string, HashSet<string>> mergedTags = MergeTags(mediaTags, _commonTags, newTags, _tagDiffMode);
+                    foreach (KeyValuePair<string, HashSet<string>> pair in mergedTags)
+                    {
+                        foreach (string tag in pair.Value)
+                        {
+                            TagKey key = new(pair.Key, tag);
+                            if (!previousTags.Contains(key))
+                            {
+                                addedTags.Add(key);
+                            }
+                        }
+                    }
+
+                    tasks.Add(media.SetTags(mergedTags));
                 }
 
                 if (addedLinks.Count + removedLinks.Count > 0)
@@ -368,6 +409,11 @@ internal partial class EditMediaInfoDialogViewModel : INotifyPropertyChanged
             }
 
             await Task.WhenAll(tasks);
+
+            if (addedTags.Count > 0)
+            {
+                TagHistoryModel.Instance.Record(addedTags);
+            }
 
             if (IsCreationMode)
             {
@@ -517,23 +563,13 @@ internal partial class EditMediaInfoDialogViewModel : INotifyPropertyChanged
 
         _tags = text;
         MarkTagChange(true);
+        ScheduleRefreshTagSuggestions();
     }
 
     public void SetTagDiffMode(bool diffMode)
     {
         _tagDiffMode = diffMode;
         MarkTagChange(true);
-    }
-
-    public void SetTagIdMode(bool tagIdMode)
-    {
-        if (_tagIdMode == tagIdMode)
-        {
-            return;
-        }
-
-        _tagIdMode = tagIdMode;
-        InitializeTags(tagIdMode);
     }
 
     public void SetResetPlayerSettings(bool resetPlayerSettings)
@@ -584,149 +620,64 @@ internal partial class EditMediaInfoDialogViewModel : INotifyPropertyChanged
         }
     }
 
-    private string GetTitle()
-    {
-        if (!IsCollectionOnlyMode)
-        {
-            return StringResourceProvider.Instance.MediaInformation;
-        }
+    #endregion
 
-        if (IsCreationMode)
-        {
-            return StringResourceProvider.Instance.NewCollection;
-        }
+    #region Tags
 
-        return StringResourceProvider.Instance.CollectionInformation;
-    }
-
-    private T ExtractCommonValue<T>(Func<MediaModel, T> extractor, T defaultValue)
-    {
-        T lastValue = defaultValue;
-        for (int i = 0; i < _mediaItems.Count; i++)
-        {
-            MediaModel media = _mediaItems[i];
-            if (i == 0)
-            {
-                lastValue = extractor(media);
-            }
-            else if (!EqualityComparer<T>.Default.Equals(lastValue, extractor(media)))
-            {
-                lastValue = defaultValue;
-                break;
-            }
-        }
-
-        return lastValue;
-    }
-
-    //
-    // Tags
-    //
-
-    private void InitializeTags(bool tagIdMode)
+    private void InitializeTags()
     {
         MarkTagChange(false);
-        Dictionary<TagWithId, HashSet<TagWithId>> commonTags = [];
+        Dictionary<string, HashSet<string>> commonTags = [];
         for (int i = 0; i < _mediaItems.Count; i++)
         {
             MediaModel media = _mediaItems[i];
 
-            Dictionary<TagWithId, HashSet<TagWithId>> mediaTags = [];
+            Dictionary<string, HashSet<string>> mediaTags = [];
             foreach (KeyValuePair<string, MediaTagCategory> item in media.Tags)
             {
-                HashSet<TagWithId> tags = [];
-                foreach (string tag in item.Value.Tags)
-                {
-                    tags.Add(new(tag));
-                }
-
-                mediaTags[new(item.Key)] = tags;
+                mediaTags[item.Key] = [.. item.Value.Tags];
             }
 
-            if (tagIdMode)
+            if (i == 0)
             {
-                foreach (KeyValuePair<TagWithId, HashSet<TagWithId>> pair in mediaTags)
+                foreach (KeyValuePair<string, HashSet<string>> pair in mediaTags)
                 {
-                    if (commonTags.TryGetValue(pair.Key, out HashSet<TagWithId>? tags))
-                    {
-                        tags.UnionWith(pair.Value);
-                    }
-                    else
-                    {
-                        commonTags[pair.Key] = pair.Value;
-                    }
+                    commonTags[pair.Key] = pair.Value;
                 }
             }
             else
             {
-                if (i == 0)
+                List<string> keys = [.. commonTags.Keys];
+                foreach (string key in keys)
                 {
-                    foreach (KeyValuePair<TagWithId, HashSet<TagWithId>> pair in mediaTags)
+                    if (mediaTags.TryGetValue(key, out HashSet<string>? tags))
                     {
-                        commonTags[pair.Key] = pair.Value;
+                        commonTags[key].IntersectWith(tags);
                     }
-                }
-                else
-                {
-                    List<TagWithId> keys = [.. commonTags.Keys];
-                    foreach (TagWithId key in keys)
+                    else
                     {
-                        if (mediaTags.TryGetValue(key, out HashSet<TagWithId>? tags))
-                        {
-                            commonTags[key].IntersectWith(tags);
-                        }
-                        else
-                        {
-                            commonTags.Remove(key);
-                        }
+                        commonTags.Remove(key);
                     }
-                }
-            }
-        }
-        {
-            int nextId = 0;
-            foreach (KeyValuePair<TagWithId, HashSet<TagWithId>> pair in commonTags)
-            {
-                pair.Key.Id = nextId++;
-                foreach (TagWithId tag in pair.Value)
-                {
-                    tag.Id = nextId++;
                 }
             }
         }
 
         _commonTags = commonTags;
         StringBuilder sb = new();
-        IEnumerable<KeyValuePair<TagWithId, HashSet<TagWithId>>> orderedCommonTags = commonTags.OrderBy(x => x.Key.Content.ToLowerInvariant());
-        foreach (KeyValuePair<TagWithId, HashSet<TagWithId>> pair in orderedCommonTags)
+        IEnumerable<KeyValuePair<string, HashSet<string>>> orderedCommonTags = commonTags.OrderBy(x => x.Key.ToLowerInvariant());
+        foreach (KeyValuePair<string, HashSet<string>> pair in orderedCommonTags)
         {
-            if (tagIdMode)
-            {
-                sb.Append(pair.Key.Id).Append('#').Append(pair.Key.Content);
-            }
-            else
-            {
-                sb.Append(pair.Key.Content);
-            }
-
-            sb.Append(": ");
+            sb.Append(pair.Key).Append(": ");
             bool first = true;
-            IEnumerable<TagWithId> orderedTags = pair.Value.OrderBy(x => x.Content.ToLowerInvariant());
-            foreach (TagWithId tag in orderedTags)
+            IEnumerable<string> orderedTags = pair.Value.OrderBy(x => x.ToLowerInvariant());
+            foreach (string tag in orderedTags)
             {
                 if (!first)
                 {
                     sb.Append(", ");
                 }
                 first = false;
-                if (tagIdMode)
-                {
-                    sb.Append(tag.Id).Append('#').Append(tag.Content);
-                }
-                else
-                {
-                    sb.Append(tag.Content);
-                }
+                sb.Append(tag);
             }
 
             sb.Append('\n');
@@ -741,226 +692,251 @@ internal partial class EditMediaInfoDialogViewModel : INotifyPropertyChanged
         PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(TagsLabel)));
     }
 
+    private void InsertTagSuggestion(string category, string tag)
+    {
+        category = category.Trim();
+        tag = tag.Trim();
+        if (category.Length == 0 || tag.Length == 0)
+        {
+            return;
+        }
+
+        TagViewModel? suggestion = null;
+        string displayText = $"{category}.{tag}";
+        foreach (TagViewModel item in TagSuggestions)
+        {
+            if (string.Equals(item.Tag, displayText, StringComparison.OrdinalIgnoreCase))
+            {
+                suggestion = item;
+                break;
+            }
+        }
+
+        List<string> lines = _tags.Length == 0 ? [] : [.. _tags.Split('\n')];
+        bool inserted = false;
+        for (int i = 0; i < lines.Count; i++)
+        {
+            string line = lines[i];
+            int colonIndex = line.IndexOfAny(LocalizationUtils.Colons);
+            if (colonIndex < 0 || !string.Equals(line[..colonIndex].Trim(), category, StringComparison.OrdinalIgnoreCase))
+            {
+                continue;
+            }
+
+            int valueIndex = colonIndex + 1;
+            if (valueIndex < line.Length && Array.IndexOf(LocalizationUtils.Colons, line[valueIndex]) >= 0)
+            {
+                valueIndex++;
+            }
+
+            string[] existingTags = line[valueIndex..].Split(LocalizationUtils.Commas, StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+            if (existingTags.Any(x => string.Equals(x, tag, StringComparison.OrdinalIgnoreCase)))
+            {
+                if (suggestion is not null)
+                {
+                    TagSuggestions.Remove(suggestion);
+                }
+                return;
+            }
+
+            string trimmedLine = line.TrimEnd();
+            lines[i] = existingTags.Length == 0 ? $"{trimmedLine} {tag}" : $"{trimmedLine}, {tag}";
+            inserted = true;
+            break;
+        }
+
+        if (!inserted)
+        {
+            lines.Add($"{category}: {tag}");
+        }
+
+        Tags = ToStandardString(string.Join('\n', lines));
+        MarkTagChange(true);
+        if (suggestion is not null)
+        {
+            TagSuggestions.Remove(suggestion);
+        }
+        TagSuggestionInsertedLiveData.Emit(true);
+        ScheduleRefreshTagSuggestions();
+    }
+
+    private void ScheduleRefreshTagSuggestions()
+    {
+        if (_tagSuggestionRefreshPending)
+        {
+            return;
+        }
+
+        _tagSuggestionRefreshPending = true;
+        CoroutineUtils.Run(async () =>
+        {
+            await Task.Delay(TAG_SUGGESTION_REFRESH_DELAY);
+            _tagSuggestionRefreshPending = false;
+            await RefreshTagSuggestions();
+        });
+    }
+
+    private async Task RefreshTagSuggestions()
+    {
+        int refreshId = ++_tagSuggestionRefreshId;
+
+        Dictionary<string, HashSet<string>> existingTags = new(StringComparer.OrdinalIgnoreCase);
+        foreach (KeyValuePair<string, List<string>> pair in ParseTagString(_tags))
+        {
+            if (!existingTags.TryGetValue(pair.Key, out HashSet<string>? tags))
+            {
+                tags = new(StringComparer.OrdinalIgnoreCase);
+                existingTags[pair.Key] = tags;
+            }
+
+            foreach (string tag in pair.Value)
+            {
+                tags.Add(tag);
+            }
+        }
+
+        List<TagViewModel> newSuggestions = [];
+        await foreach (TagHistoryEntry entry in TagHistoryModel.Instance.Search(string.Empty, string.Empty))
+        {
+            if (refreshId != _tagSuggestionRefreshId)
+            {
+                return;
+            }
+
+            if (newSuggestions.Count >= MAX_TAG_SUGGESTIONS)
+            {
+                break;
+            }
+
+            if (existingTags.TryGetValue(entry.Category, out HashSet<string>? tags) && tags.Contains(entry.Tag))
+            {
+                continue;
+            }
+
+            string category = entry.Category;
+            string tag = entry.Tag;
+            TagViewModel suggestion = new()
+            {
+                Tag = $"{category}.{tag}",
+            };
+            suggestion.OnClicked = () => InsertTagSuggestion(category, tag);
+            newSuggestions.Add(suggestion);
+        }
+
+        if (refreshId != _tagSuggestionRefreshId)
+        {
+            return;
+        }
+
+        DiffUtils.UpdateCollection(TagSuggestions, newSuggestions, (a, b) => string.Equals(a.Tag, b.Tag, StringComparison.OrdinalIgnoreCase), (a, b) =>
+        {
+            a.Tag = b.Tag;
+            a.OnClicked = b.OnClicked;
+        });
+    }
+
     private static Dictionary<string, HashSet<string>> MergeTags(Dictionary<string, HashSet<string>> mediaTags,
-        Dictionary<TagWithId, HashSet<TagWithId>> oldTags, List<KeyValuePair<TagWithId, List<TagWithId>>> newTags, bool diffMode, bool tagIdMode)
+        Dictionary<string, HashSet<string>> oldTags, List<KeyValuePair<string, List<string>>> newTags, bool diffMode)
     {
         if (!diffMode)
         {
             Dictionary<string, HashSet<string>> result = [];
-            foreach (KeyValuePair<TagWithId, List<TagWithId>> pair in newTags)
+            foreach (KeyValuePair<string, List<string>> pair in newTags)
             {
-                if (!result.TryGetValue(pair.Key.Content, out HashSet<string>? tags))
+                if (!result.TryGetValue(pair.Key, out HashSet<string>? tags))
                 {
                     tags = [];
-                    result[pair.Key.Content] = tags;
+                    result[pair.Key] = tags;
                 }
-                foreach (TagWithId tag in pair.Value)
+                foreach (string tag in pair.Value)
                 {
-                    tags.Add(tag.Content);
+                    tags.Add(tag);
                 }
             }
             return result;
         }
 
-        if (!tagIdMode)
+        HashSet<string> oldKeys = [.. oldTags.Keys];
+        HashSet<string> newKeys = [.. newTags.Select(x => x.Key)];
         {
-            HashSet<TagWithId> oldKeys = [];
-            foreach (TagWithId tag in oldTags.Keys)
+            HashSet<string> removedKeys = [.. oldKeys];
+            removedKeys.ExceptWith(newKeys);
+            foreach (string key in removedKeys)
             {
-                oldKeys.Add(tag);
+                mediaTags.Remove(key);
             }
-            HashSet<TagWithId> newKeys = [];
-            foreach (KeyValuePair<TagWithId, List<TagWithId>> pair in newTags)
-            {
-                newKeys.Add(pair.Key);
-            }
-            {
-                HashSet<TagWithId> removedKeys = [.. oldKeys];
-                removedKeys.ExceptWith(newKeys);
-                foreach (TagWithId key in removedKeys)
-                {
-                    mediaTags.Remove(key.Content);
-                }
-            }
-            {
-                HashSet<TagWithId> addedKeys = [.. newKeys];
-                addedKeys.ExceptWith(oldKeys);
-                foreach (TagWithId key in addedKeys)
-                {
-                    if (!mediaTags.TryGetValue(key.Content, out HashSet<string>? tags))
-                    {
-                        tags = [];
-                        mediaTags[key.Content] = tags;
-                    }
-                    foreach (KeyValuePair<TagWithId, List<TagWithId>> pair in newTags)
-                    {
-                        if (pair.Key.Content == key.Content)
-                        {
-                            foreach (TagWithId tag in pair.Value)
-                            {
-                                tags.Add(tag.Content);
-                            }
-                        }
-                    }
-                }
-            }
-            {
-                HashSet<TagWithId> existingKeys = [.. oldKeys];
-                existingKeys.IntersectWith(newKeys);
-                foreach (TagWithId key in existingKeys)
-                {
-                    if (!mediaTags.TryGetValue(key.Content, out HashSet<string>? tags))
-                    {
-                        continue;
-                    }
-                    HashSet<TagWithId> oldValues = [.. oldTags[key]];
-                    HashSet<TagWithId> newValues = [];
-                    foreach (KeyValuePair<TagWithId, List<TagWithId>> pair in newTags)
-                    {
-                        if (pair.Key.Content == key.Content)
-                        {
-                            foreach (TagWithId tag in pair.Value)
-                            {
-                                newValues.Add(tag);
-                            }
-                        }
-                    }
-                    {
-                        HashSet<TagWithId> removedValues = [.. oldValues];
-                        removedValues.ExceptWith(newValues);
-                        foreach (TagWithId tag in removedValues)
-                        {
-                            tags.Remove(tag.Content);
-                        }
-                    }
-                    {
-                        HashSet<TagWithId> addedValues = [.. newValues];
-                        addedValues.ExceptWith(oldValues);
-                        foreach (TagWithId tag in addedValues)
-                        {
-                            tags.Add(tag.Content);
-                        }
-                    }
-                }
-            }
-            return mediaTags;
         }
-
         {
-            Dictionary<int, KeyValuePair<TagWithId, HashSet<TagWithId>>> oldCategoryIds = [];
-            foreach (KeyValuePair<TagWithId, HashSet<TagWithId>> pair in oldTags)
+            HashSet<string> addedKeys = [.. newKeys];
+            addedKeys.ExceptWith(oldKeys);
+            foreach (string key in addedKeys)
             {
-                oldCategoryIds[pair.Key.Id] = pair;
-            }
-            Dictionary<int, KeyValuePair<TagWithId, List<TagWithId>>> newCategoryIds = [];
-            foreach (KeyValuePair<TagWithId, List<TagWithId>> pair in newTags)
-            {
-                newCategoryIds[pair.Key.Id] = pair;
-            }
-            {
-                Dictionary<int, KeyValuePair<TagWithId, HashSet<TagWithId>>> removedCategoryIds = new(oldCategoryIds);
-                foreach (int id in newCategoryIds.Keys)
+                if (!mediaTags.TryGetValue(key, out HashSet<string>? tags))
                 {
-                    removedCategoryIds.Remove(id);
+                    tags = [];
+                    mediaTags[key] = tags;
                 }
-                foreach (KeyValuePair<TagWithId, HashSet<TagWithId>> pair in removedCategoryIds.Values)
+                foreach (KeyValuePair<string, List<string>> pair in newTags)
                 {
-                    mediaTags.Remove(pair.Key.Content);
-                }
-            }
-            {
-                HashSet<int> updatedCategoryIds = [.. oldCategoryIds.Keys];
-                {
-                    HashSet<int> newIds = [.. newCategoryIds.Keys];
-                    updatedCategoryIds.IntersectWith(newIds);
-                }
-                foreach (int updatedCategoryId in updatedCategoryIds)
-                {
-                    KeyValuePair<TagWithId, HashSet<TagWithId>> oldCategory = oldCategoryIds[updatedCategoryId];
-                    KeyValuePair<TagWithId, List<TagWithId>> newCategory = newCategoryIds[updatedCategoryId];
-                    if (!mediaTags.Remove(oldCategory.Key.Content, out HashSet<string>? tags))
+                    if (pair.Key == key)
                     {
-                        continue;
-                    }
-                    mediaTags[newCategory.Key.Content] = tags;
-                    Dictionary<int, TagWithId> oldIds = [];
-                    foreach (TagWithId tag in oldCategory.Value)
-                    {
-                        oldIds[tag.Id] = tag;
-                    }
-                    Dictionary<int, TagWithId> newIds = [];
-                    foreach (TagWithId tag in newCategory.Value)
-                    {
-                        newIds[tag.Id] = tag;
-                    }
-                    {
-                        HashSet<int> removedIds = [.. oldIds.Keys];
-                        foreach (int id in newIds.Keys)
+                        foreach (string tag in pair.Value)
                         {
-                            removedIds.Remove(id);
-                        }
-                        foreach (int id in removedIds)
-                        {
-                            tags.Remove(oldIds[id].Content);
-                        }
-                    }
-                    {
-                        HashSet<int> updatedIds = [.. oldIds.Keys];
-                        {
-                            HashSet<int> newIdSet = [.. newIds.Keys];
-                            updatedIds.IntersectWith(newIdSet);
-                        }
-                        foreach (int id in updatedIds)
-                        {
-                            if (tags.Remove(oldIds[id].Content))
-                            {
-                                tags.Add(newIds[id].Content);
-                            }
-                        }
-                    }
-                    {
-                        HashSet<int> addedIds = [.. newIds.Keys];
-                        foreach (int id in oldIds.Keys)
-                        {
-                            addedIds.Remove(id);
-                        }
-                        foreach (int id in addedIds)
-                        {
-                            tags.Add(newIds[id].Content);
+                            tags.Add(tag);
                         }
                     }
                 }
             }
-            {
-                Dictionary<int, KeyValuePair<TagWithId, List<TagWithId>>> addedCategoryIds = new(newCategoryIds);
-                foreach (int id in oldCategoryIds.Keys)
-                {
-                    addedCategoryIds.Remove(id);
-                }
-                foreach (KeyValuePair<TagWithId, List<TagWithId>> pair in addedCategoryIds.Values)
-                {
-                    if (!mediaTags.TryGetValue(pair.Key.Content, out HashSet<string>? tags))
-                    {
-                        tags = [];
-                        mediaTags[pair.Key.Content] = tags;
-                    }
-                    foreach (TagWithId tag in pair.Value)
-                    {
-                        tags.Add(tag.Content);
-                    }
-                }
-            }
-            return mediaTags;
         }
+        {
+            HashSet<string> existingKeys = [.. oldKeys];
+            existingKeys.IntersectWith(newKeys);
+            foreach (string key in existingKeys)
+            {
+                if (!mediaTags.TryGetValue(key, out HashSet<string>? tags))
+                {
+                    continue;
+                }
+                HashSet<string> oldValues = [.. oldTags[key]];
+                HashSet<string> newValues = [];
+                foreach (KeyValuePair<string, List<string>> pair in newTags)
+                {
+                    if (pair.Key == key)
+                    {
+                        foreach (string tag in pair.Value)
+                        {
+                            newValues.Add(tag);
+                        }
+                    }
+                }
+                {
+                    HashSet<string> removedValues = [.. oldValues];
+                    removedValues.ExceptWith(newValues);
+                    foreach (string tag in removedValues)
+                    {
+                        tags.Remove(tag);
+                    }
+                }
+                {
+                    HashSet<string> addedValues = [.. newValues];
+                    addedValues.ExceptWith(oldValues);
+                    foreach (string tag in addedValues)
+                    {
+                        tags.Add(tag);
+                    }
+                }
+            }
+        }
+        return mediaTags;
     }
 
-    private static List<KeyValuePair<TagWithId, List<TagWithId>>> ParseTagString(string text, bool tagIdMode)
+    private static List<KeyValuePair<string, List<string>>> ParseTagString(string text)
     {
-        List<KeyValuePair<TagWithId, List<TagWithId>>> result = [];
+        List<KeyValuePair<string, List<string>>> result = [];
         string[] properties = text.Split("\n", StringSplitOptions.RemoveEmptyEntries);
         foreach (string property in properties)
         {
-            ParsePropertyResult? parseResult = ParseProperty(property, tagIdMode);
+            ParsePropertyResult? parseResult = ParseProperty(property);
             if (parseResult == null)
             {
                 continue;
@@ -970,7 +946,7 @@ internal partial class EditMediaInfoDialogViewModel : INotifyPropertyChanged
         return result;
     }
 
-    private static ParsePropertyResult? ParseProperty(string src, bool tagIdMode)
+    private static ParsePropertyResult? ParseProperty(string src)
     {
         string[] pieces = src.Split(LocalizationUtils.Colons, 2);
         if (pieces.Length != 2)
@@ -978,17 +954,17 @@ internal partial class EditMediaInfoDialogViewModel : INotifyPropertyChanged
             return null;
         }
 
-        TagWithId? name = ParseTag(pieces[0], tagIdMode);
+        string? name = ParseTag(pieces[0]);
         if (name is null)
         {
             return null;
         }
 
-        var result = new ParsePropertyResult(name);
-        var tags = new List<string>(pieces[1].Split(LocalizationUtils.Commas, StringSplitOptions.RemoveEmptyEntries));
+        ParsePropertyResult result = new(name);
+        List<string> tags = [.. pieces[1].Split(LocalizationUtils.Commas, StringSplitOptions.RemoveEmptyEntries)];
         foreach (string tag in tags)
         {
-            TagWithId? item = ParseTag(tag, tagIdMode);
+            string? item = ParseTag(tag);
             if (item is null)
             {
                 continue;
@@ -999,40 +975,15 @@ internal partial class EditMediaInfoDialogViewModel : INotifyPropertyChanged
         return result;
     }
 
-    private static TagWithId? ParseTag(string text, bool tagIdMode)
+    private static string? ParseTag(string text)
     {
         text = text.Trim();
-        if (text.Length == 0)
-        {
-            return null;
-        }
-        if (!tagIdMode)
-        {
-            return new(text);
-        }
-        string[] tagPieces = text.Split('#', 2, StringSplitOptions.RemoveEmptyEntries);
-        if (tagPieces.Length < 2)
-        {
-            return new(text);
-        }
-        if (!int.TryParse(tagPieces[0].Trim(), out int tagId))
-        {
-            return new(text);
-        }
-        text = tagPieces[1].Trim();
-        if (text.Length == 0)
-        {
-            return null;
-        }
-        return new(text)
-        {
-            Id = tagId
-        };
+        return text.Length == 0 ? null : text;
     }
 
-    //
-    // Links
-    //
+    #endregion
+
+    #region Links
 
     private void InitializeLinks()
     {
@@ -1152,9 +1103,9 @@ internal partial class EditMediaInfoDialogViewModel : INotifyPropertyChanged
         }
     }
 
-    //
-    // Images
-    //
+    #endregion
+
+    #region Images
 
     private void InitializeImages()
     {
@@ -1204,9 +1155,44 @@ internal partial class EditMediaInfoDialogViewModel : INotifyPropertyChanged
         media.SetExt(extKey, ResourceUri.CreateResourceFile(resourceId, fileName).ToString());
     }
 
-    //
-    // Utilities
-    //
+    #endregion
+
+    #region Misc
+
+    private string GetTitle()
+    {
+        if (!IsCollectionOnlyMode)
+        {
+            return StringResourceProvider.Instance.MediaInformation;
+        }
+
+        if (IsCreationMode)
+        {
+            return StringResourceProvider.Instance.NewCollection;
+        }
+
+        return StringResourceProvider.Instance.CollectionInformation;
+    }
+
+    private T ExtractCommonValue<T>(Func<MediaModel, T> extractor, T defaultValue)
+    {
+        T lastValue = defaultValue;
+        for (int i = 0; i < _mediaItems.Count; i++)
+        {
+            MediaModel media = _mediaItems[i];
+            if (i == 0)
+            {
+                lastValue = extractor(media);
+            }
+            else if (!EqualityComparer<T>.Default.Equals(lastValue, extractor(media)))
+            {
+                lastValue = defaultValue;
+                break;
+            }
+        }
+
+        return lastValue;
+    }
 
     private static string GetChangedLabel(string label, bool changed)
     {
@@ -1218,38 +1204,11 @@ internal partial class EditMediaInfoDialogViewModel : INotifyPropertyChanged
         return text.Trim().Replace('\r', '\n');
     }
 
-    //
-    // Types
-    //
-
-    private class ParsePropertyResult(TagWithId name)
+    private class ParsePropertyResult(string name)
     {
-        public TagWithId Name = name;
-        public List<TagWithId> Tags = [];
+        public string Name = name;
+        public List<string> Tags = [];
     };
 
-    private class TagWithId(string content)
-    {
-        public int Id = -1;
-        public string Content = content;
-
-        public override bool Equals(object? obj)
-        {
-            if (obj is TagWithId tag)
-            {
-                return Content == tag.Content;
-            }
-            return false;
-        }
-
-        public override int GetHashCode()
-        {
-            return Content.GetHashCode();
-        }
-
-        public override string ToString()
-        {
-            return Content;
-        }
-    };
+    #endregion
 }

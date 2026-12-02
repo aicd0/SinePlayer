@@ -1264,9 +1264,6 @@ Start in Safe Mode?</value>
   <data name="ShowLogs" xml:space="preserve">
     <value>Show logs</value>
   </data>
-  <data name="ShowTagId" xml:space="preserve">
-    <value>Show tag ID</value>
-  </data>
   <data name="Shuffle" xml:space="preserve">
     <value>Shuffle</value>
   </data>

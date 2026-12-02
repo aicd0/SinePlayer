@@ -1264,9 +1264,6 @@ $plugins</value>
   <data name="ShowLogs" xml:space="preserve">
     <value>Показать журналы</value>
   </data>
-  <data name="ShowTagId" xml:space="preserve">
-    <value>Показать идентификатор тега</value>
-  </data>
   <data name="Shuffle" xml:space="preserve">
     <value>Случайно</value>
   </data>

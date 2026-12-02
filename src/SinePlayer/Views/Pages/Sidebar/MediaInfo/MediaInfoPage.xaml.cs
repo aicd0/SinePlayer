@@ -13,13 +13,11 @@ using Microsoft.UI.Xaml.Input;
 
 using SinePlayer.Common.BaseUI;
 using SinePlayer.Common.Constants;
-using SinePlayer.Common.Localization;
 using SinePlayer.Common.Misc;
 using SinePlayer.Common.Utils;
 using SinePlayer.Core.Common.ErrorHandling;
 using SinePlayer.Core.Common.Utils;
 using SinePlayer.Data.Models.Media;
-using SinePlayer.Data.Models.Misc;
 using SinePlayer.Data.Models.Playback;
 using SinePlayer.Helpers.MenuFlyoutHelpers;
 using SinePlayer.Views.Dialogs.EditMediaInfo;
@@ -204,55 +202,31 @@ internal sealed partial class MediaInfoPage : BasePage
     // New tags
     //
 
-    private readonly Lazy<SearchHistoryModel> _tagHistoryModel = new(() =>
-    {
-        return SearchHistoryModel.Get("NewTags");
-    });
-
     private void NewTagsAutoSuggestBox_GotFocus(object sender, RoutedEventArgs e)
     {
-        var autoSuggestBox = (AutoSuggestBox)sender;
-        autoSuggestBox.ItemsSource = SearchTagHistory(autoSuggestBox.Text);
+        ViewModel.UpdateTagSuggestions(((AutoSuggestBox)sender).Text);
     }
 
     private void NewTagsAutoSuggestBox_QuerySubmitted(AutoSuggestBox sender, AutoSuggestBoxQuerySubmittedEventArgs args)
     {
-        string text = sender.Text.Trim();
-        sender.Text = string.Empty;
-        if (ViewModel.AddNewTags(text))
-        {
-            _tagHistoryModel.Value.Save(text);
-        }
-    }
+        string text = (args.ChosenSuggestion?.ToString() ?? sender.Text).Trim();
+        ViewModel.AddNewTags(text);
 
-    private void NewTagsAutoSuggestBox_SuggestionChosen(AutoSuggestBox sender, AutoSuggestBoxSuggestionChosenEventArgs args)
-    {
-        string text = args.SelectedItem.ToString() ?? string.Empty;
         sender.Text = string.Empty;
-        if (ViewModel.AddNewTags(text))
-        {
-            _tagHistoryModel.Value.Save(text);
-        }
+        sender.IsSuggestionListOpen = false;
     }
 
     private void NewTagsAutoSuggestBox_TextChanged(AutoSuggestBox sender, AutoSuggestBoxTextChangedEventArgs args)
     {
         if (args.Reason == AutoSuggestionBoxTextChangeReason.UserInput)
         {
-            sender.ItemsSource = SearchTagHistory(sender.Text);
+            ViewModel.UpdateTagSuggestions(sender.Text);
         }
     }
 
     private void NewTagTipButton_Click(object sender, RoutedEventArgs e)
     {
         CoroutineUtils.Run(() => ThirdPartyLauncher.OpenDocument("NewTagsHelp.html"));
-    }
-
-    private List<string> SearchTagHistory(string query)
-    {
-        char[] seperators = [.. LocalizationUtils.Colons, .. LocalizationUtils.Commas];
-        string[] keywords = query.Split(seperators, StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries);
-        return [.. _tagHistoryModel.Value.Search(keywords, 10)];
     }
 
     //

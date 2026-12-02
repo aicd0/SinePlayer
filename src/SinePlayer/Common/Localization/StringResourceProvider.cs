@@ -364,7 +364,6 @@ public class StringResourceProvider
     public string ShowHiddenItems => GetResourceString("ShowHiddenItems");
     public string ShowInFileExplorer => GetResourceString("ShowInFileExplorer");
     public string ShowLogs => GetResourceString("ShowLogs");
-    public string ShowTagId => GetResourceString("ShowTagId");
     public string Shuffle => GetResourceString("Shuffle");
     public string ShuffleStable => GetResourceString("ShuffleStable");
     public string Software => GetResourceString("Software");

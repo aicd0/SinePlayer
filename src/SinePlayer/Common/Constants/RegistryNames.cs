@@ -10,10 +10,11 @@ internal static class RegistryNames
     //
 
     public const string GLOBAL = "/Global";
-    public const string SEARCH_HISTORY = $"{GLOBAL}/SearchHistory";
     public const string SETTINGS = $"{GLOBAL}/Settings";
     public const string MEDIA_IMPORT_EXCLUSIONS = $"{SETTINGS}/MediaImportExclusions";
     public const string STATE = $"{GLOBAL}/State";
+    public const string SEARCH_HISTORY = $"{STATE}/SearchHistory";
+    public const string TAG_HISTORY = $"{STATE}/TagHistory";
     public const string PLUGINS = $"{GLOBAL}/Plugins";
     public const string RESOURCES = "/Resources";
     public const string RUNTIME_RESOURCES = $"{RESOURCES}/Runtime";
