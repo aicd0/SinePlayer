@@ -38,17 +38,17 @@ internal sealed partial class MediaSelectionView : BaseUserControl
     public delegate void ScrollOffsetChangedEventHandler(double verticalOffset);
     public event ScrollOffsetChangedEventHandler? ScrollOffsetChanged;
 
-    public MediaFilterModel.ViewTypeEnum ItemViewType
+    public ViewTypeEnum ItemViewType
     {
-        get => (MediaFilterModel.ViewTypeEnum)GetValue(ItemViewTypeProperty);
+        get => (ViewTypeEnum)GetValue(ItemViewTypeProperty);
         set => SetValue(ItemViewTypeProperty, value);
     }
 
     public static readonly DependencyProperty ItemViewTypeProperty = DependencyProperty.Register(
         nameof(ItemViewType),
-        typeof(MediaFilterModel.ViewTypeEnum),
+        typeof(ViewTypeEnum),
         typeof(MediaSelectionView),
-        new PropertyMetadata(MediaFilterModel.ViewTypeEnum.LargeLandscape, OnItemViewTypeChanged));
+        new PropertyMetadata(ViewTypeEnum.LargeLandscape, OnItemViewTypeChanged));
 
     private static void OnItemViewTypeChanged(DependencyObject sender, DependencyPropertyChangedEventArgs args)
     {
@@ -165,19 +165,19 @@ internal sealed partial class MediaSelectionView : BaseUserControl
     {
         switch (ItemViewType)
         {
-            case MediaFilterModel.ViewTypeEnum.LargePortrait:
+            case ViewTypeEnum.LargePortrait:
                 ItemsGrid.ItemTemplate = LargeItemPortraitTemplate;
                 ItemsGrid.ItemContainerStyle = (Style)Resources["VerticalMediaItemContainerStyle"];
                 ItemsGrid.DesiredWidth = (double)Application.Current.Resources["MediaItemLargePortraitDesiredWidth"];
                 ItemsGrid.ItemHeight = (double)Application.Current.Resources["MediaItemLargePortraitDesiredHeight"];
                 break;
-            case MediaFilterModel.ViewTypeEnum.LargeLandscape:
+            case ViewTypeEnum.LargeLandscape:
                 ItemsGrid.ItemTemplate = LargeLandscapeItemTemplate;
                 ItemsGrid.ItemContainerStyle = (Style)Resources["VerticalMediaItemContainerStyle"];
                 ItemsGrid.DesiredWidth = (double)Application.Current.Resources["MediaItemLargeLandscapeDesiredWidth"];
                 ItemsGrid.ItemHeight = (double)Application.Current.Resources["MediaItemLargeLandscapeDesiredHeight"];
                 break;
-            case MediaFilterModel.ViewTypeEnum.Medium:
+            case ViewTypeEnum.Medium:
                 ItemsGrid.ItemTemplate = MediumItemTemplate;
                 ItemsGrid.ItemContainerStyle = (Style)Resources["SearchResultItemContainerExpandedStyle"];
                 ItemsGrid.DesiredWidth = (double)Application.Current.Resources["MediaItemMediumDesiredWidth"];

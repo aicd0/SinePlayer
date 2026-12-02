@@ -46,8 +46,8 @@ internal partial class SearchPageViewModel : INotifyPropertyChanged
         }
     }
 
-    private MediaFilterModel.ViewTypeEnum _viewType = MediaFilterModel.ViewTypeEnum.LargeLandscape;
-    public MediaFilterModel.ViewTypeEnum ViewType
+    private ViewTypeEnum _viewType = ViewTypeEnum.LargeLandscape;
+    public ViewTypeEnum ViewType
     {
         get => _viewType;
         set
@@ -126,7 +126,7 @@ internal partial class SearchPageViewModel : INotifyPropertyChanged
         Refresh();
     }
 
-    public void SelectViewType(MediaFilterModel.ViewTypeEnum viewType)
+    public void SelectViewType(ViewTypeEnum viewType)
     {
         if (ViewType == viewType)
         {

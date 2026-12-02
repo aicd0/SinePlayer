@@ -16,9 +16,6 @@ namespace SinePlayer.Data.Models.Misc;
 
 class MediaFilterModel : JsonDatabase<MediaFilterModel.JsonModel>
 {
-    public const string VIEW_TYPE_LARGE_PORTRAIT = "LargePortrait";
-    public const string VIEW_TYPE_LARGE_LANDSCAPE = "LargeLandscape";
-    public const string VIEW_TYPE_MEDIUM = "Medium";
     public const string FUNCTION_TYPE_NONE = "None";
     public const string FUNCTION_TYPE_ITEM_COUNT = "ItemCount";
     public const string FUNCTION_TYPE_MAX = "Max";
@@ -153,7 +150,7 @@ class MediaFilterModel : JsonDatabase<MediaFilterModel.JsonModel>
                 GroupSortingFunction = FunctionTypeToString(GroupSortingFunction),
                 GroupSortingProperty = GroupSortingProperty?.ToJson(),
                 CollapsedGroups = [.. CollapsedGroups],
-                ViewType = ViewTypeToString(ViewType),
+                ViewType = ViewTypeEnumExt.ViewTypeToString(ViewType),
                 IncludeHiddenItems = IncludeHiddenItems,
                 IncludeCollectionMedia = IncludeCollectionMedia,
                 SaveViewSettings = SaveViewSettings,
@@ -183,7 +180,7 @@ class MediaFilterModel : JsonDatabase<MediaFilterModel.JsonModel>
                 GroupSortingProperty = MediaPropertyModel.FromSortJson(model.GroupSortingProperty),
                 CollapsedGroups = (model.CollapsedGroups ?? []).Where(x => !string.IsNullOrEmpty(x)).Select(x => x!).ToFrozenSet(),
                 ViewType = string.IsNullOrEmpty(model.ViewType) ?
-                    defaultModel.ViewType : StringToViewType(model.ViewType),
+                    defaultModel.ViewType : ViewTypeEnumExt.StringToViewType(model.ViewType),
                 IncludeHiddenItems = model.IncludeHiddenItems ?? defaultModel.IncludeHiddenItems,
                 IncludeCollectionMedia = model.IncludeCollectionMedia ?? defaultModel.IncludeCollectionMedia,
                 SaveViewSettings = model.SaveViewSettings ?? defaultModel.SaveViewSettings,
@@ -199,28 +196,6 @@ class MediaFilterModel : JsonDatabase<MediaFilterModel.JsonModel>
             {
                 Name = StringResourceProvider.Instance.Default,
                 Modified = false,
-            };
-        }
-
-        private static string ViewTypeToString(ViewTypeEnum value)
-        {
-            return value switch
-            {
-                ViewTypeEnum.LargePortrait => VIEW_TYPE_LARGE_PORTRAIT,
-                ViewTypeEnum.LargeLandscape => VIEW_TYPE_LARGE_LANDSCAPE,
-                ViewTypeEnum.Medium => VIEW_TYPE_MEDIUM,
-                _ => VIEW_TYPE_LARGE_PORTRAIT,
-            };
-        }
-
-        private static ViewTypeEnum StringToViewType(string value)
-        {
-            return value switch
-            {
-                VIEW_TYPE_LARGE_PORTRAIT => ViewTypeEnum.LargePortrait,
-                VIEW_TYPE_LARGE_LANDSCAPE => ViewTypeEnum.LargeLandscape,
-                VIEW_TYPE_MEDIUM => ViewTypeEnum.Medium,
-                _ => ViewTypeEnum.LargeLandscape,
             };
         }
 
@@ -283,13 +258,6 @@ class MediaFilterModel : JsonDatabase<MediaFilterModel.JsonModel>
         Descending,
         Shuffle,
         ShuffleStable,
-    }
-
-    public enum ViewTypeEnum
-    {
-        LargePortrait,
-        LargeLandscape,
-        Medium,
     }
 
     public enum FunctionTypeEnum

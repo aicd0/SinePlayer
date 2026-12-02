@@ -435,7 +435,7 @@ internal sealed partial class PlayerSettingsPanel : BaseUserControl
 
     private void RestoreSectionStates()
     {
-        string collapsed = AppDB.MainRegistry.CreateKey(RegistryNames.SETTINGS).GetValueOrDefault(RegistryNames.StateKey.PLAYER_SETTINGS_COLLAPSED_SECTIONS, string.Empty);
+        string collapsed = AppDB.MainRegistry.CreateKey(RegistryNames.STATE).GetValueOrDefault(RegistryNames.StateKey.PLAYER_SETTINGS_COLLAPSED_SECTIONS, string.Empty);
         HashSet<string> collapsedPaths = [.. collapsed.Split(CollapsedSectionsSeparator, StringSplitOptions.RemoveEmptyEntries)];
 
         foreach ((string sectionPath, PlayerSettingsSection section) in EnumerateSections())
@@ -456,7 +456,7 @@ internal sealed partial class PlayerSettingsPanel : BaseUserControl
             }
         }
 
-        AppDB.MainRegistry.CreateKey(RegistryNames.SETTINGS).Set(RegistryNames.StateKey.PLAYER_SETTINGS_COLLAPSED_SECTIONS, string.Join(CollapsedSectionsSeparator, collapsed));
+        AppDB.MainRegistry.CreateKey(RegistryNames.STATE).Set(RegistryNames.StateKey.PLAYER_SETTINGS_COLLAPSED_SECTIONS, string.Join(CollapsedSectionsSeparator, collapsed));
     }
 
     private IEnumerable<(string Path, PlayerSettingsSection Section)> EnumerateSections()
