@@ -6,6 +6,7 @@ using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.ComponentModel;
 using System.Linq;
+using System.Threading.Tasks;
 
 using SinePlayer.Common.Actions;
 using SinePlayer.Common.Localization;
@@ -22,7 +23,16 @@ namespace SinePlayer.Views.Pages.Sidebar.MediaInfo;
 
 internal partial class MediaInfoPageViewModel : INotifyPropertyChanged
 {
+    private const int MAX_TAG_SUGGESTIONS = 9;
+
     public event PropertyChangedEventHandler? PropertyChanged;
+
+    private ActionHandler _actionHandler = ActionHandler.Dummy;
+    private MediaModel? _rootMedia;
+    private MediaModel? _selectedMedia;
+    private IReadOnlyList<string> _imageDescriptions = [];
+    private List<MediaModel> _containingCollections = [];
+    private int _tagSuggestionRequestId = 0;
 
     private bool _isEmpty = true;
     public bool IsEmpty
@@ -152,16 +162,11 @@ internal partial class MediaInfoPageViewModel : INotifyPropertyChanged
     public bool IsCoverImageVisible => !string.IsNullOrEmpty(CoverImageUri);
     public ObservableCollection<MediaModel> Targets { get; } = [];
     public ObservableCollection<TagCollectionViewModel> MediaTags { get; } = [];
+    public ObservableCollection<string> TagSuggestions { get; } = [];
     public ObservableCollection<string> ImageDescriptions { get; } = [];
 
     public readonly MutableLiveData<string> MediaDescriptionLiveData = new();
     public readonly MutableLiveData<CompletionStatusEnum> CompletionStatusLiveData = new();
-
-    private ActionHandler _actionHandler = ActionHandler.Dummy;
-    private MediaModel? _rootMedia;
-    private MediaModel? _selectedMedia;
-    private IReadOnlyList<string> _imageDescriptions = [];
-    private List<MediaModel> _containingCollections = [];
 
     public void Initialize(ActionHandler actionHandler)
     {
@@ -270,24 +275,61 @@ internal partial class MediaInfoPageViewModel : INotifyPropertyChanged
 
         string[] values = value.Split(LocalizationUtils.Commas, StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
         Dictionary<string, HashSet<string>> tags = media.TagsCopy;
-        if (!tags.TryGetValue(key, out HashSet<string>? categoryTags))
+        tags.TryGetValue(key, out HashSet<string>? existingCategoryTags);
+        HashSet<string>? previousCategoryTags = existingCategoryTags is null ? null : [.. existingCategoryTags];
+        if (existingCategoryTags is null)
         {
-            categoryTags = [];
-            tags.Add(key, categoryTags);
+            existingCategoryTags = [];
+            tags.Add(key, existingCategoryTags);
         }
 
         if (overwriteMode)
         {
-            categoryTags.Clear();
+            existingCategoryTags.Clear();
         }
 
         foreach (string tag in values)
         {
-            categoryTags.Add(tag);
+            existingCategoryTags.Add(tag);
         }
 
-        CoroutineUtils.Run(() => media.SetTags(tags));
+        HashSet<TagKey> addedTags = [];
+        foreach (string tag in values)
+        {
+            if (previousCategoryTags is null || !previousCategoryTags.Contains(tag))
+            {
+                addedTags.Add(new(key, tag));
+            }
+        }
+
+        CoroutineUtils.Run(async () =>
+        {
+            await media.SetTags(tags);
+            if (addedTags.Count > 0)
+            {
+                TagHistoryModel.Instance.Record(addedTags);
+            }
+        });
         return true;
+    }
+
+    public void UpdateTagSuggestions(string text)
+    {
+        int requestId = ++_tagSuggestionRequestId;
+        CoroutineUtils.Run(async () =>
+        {
+            List<string> suggestions = await SearchTagHistory(text);
+            if (requestId != _tagSuggestionRequestId)
+            {
+                return;
+            }
+
+            TagSuggestions.Clear();
+            foreach (string suggestion in suggestions)
+            {
+                TagSuggestions.Add(suggestion);
+            }
+        });
     }
 
     public void Reload()
@@ -371,6 +413,41 @@ internal partial class MediaInfoPageViewModel : INotifyPropertyChanged
 
         int rating = media.Rating;
         Rating = rating >= 0 ? rating * 0.05F : -1.0;
+    }
+
+    private async Task<List<string>> SearchTagHistory(string text)
+    {
+        text = text.Trim();
+        if (text.IndexOfAny(LocalizationUtils.Commas) >= 0)
+        {
+            return [];
+        }
+
+        string categoryPrefix = string.Empty;
+        string separator = ": ";
+        string query = text;
+
+        int colonIndex = text.IndexOfAny(LocalizationUtils.Colons);
+        if (colonIndex >= 0)
+        {
+            categoryPrefix = text[..colonIndex].Trim();
+            bool overwrite = colonIndex + 1 < text.Length && Array.IndexOf(LocalizationUtils.Colons, text[colonIndex + 1]) >= 0;
+            int separatorLength = overwrite ? 2 : 1;
+            separator = text.Substring(colonIndex, separatorLength) + " ";
+            query = text[(colonIndex + separatorLength)..].Trim();
+        }
+
+        List<string> suggestions = [];
+        await foreach (TagHistoryEntry entry in TagHistoryModel.Instance.Search(categoryPrefix, query))
+        {
+            suggestions.Add($"{entry.Category}{separator}{entry.Tag}");
+            if (suggestions.Count >= MAX_TAG_SUGGESTIONS)
+            {
+                break;
+            }
+        }
+
+        return suggestions;
     }
 
     private void UpdateImageDescriptions()

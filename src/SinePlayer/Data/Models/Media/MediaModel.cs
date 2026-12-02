@@ -472,6 +472,62 @@ internal sealed partial class MediaModel : IEquatable<MediaModel>, SDK.Plugins.M
         });
     }
 
+    public static Task<List<TagKey>> GetAllTags()
+    {
+        return MediaHandle.Enqueue<List<TagKey>>(() =>
+        {
+            SelectCommand librarySubquery = SelectCommand.Create(MediaTable.Instance)
+                .AppendCondition(MediaHandle.CreateLibraryCondition());
+            librarySubquery.PutQueryInt64(MediaTable.ColumnId);
+
+            SelectCommand categorySubquery = SelectCommand.Create(MediaTagCategoryTable.Instance)
+                .AppendCondition(new InCondition(ColumnOrValue.FromColumn(MediaTagCategoryTable.ColumnMediaId), librarySubquery));
+            categorySubquery.PutQueryInt64(MediaTagCategoryTable.ColumnId);
+
+            Dictionary<long, string> categories = [];
+            {
+                SelectCommand command = SelectCommand.Create(MediaTagCategoryTable.Instance)
+                    .AppendCondition(new InCondition(ColumnOrValue.FromColumn(MediaTagCategoryTable.ColumnId), categorySubquery));
+                IReaderToken<long> idToken = command.PutQueryInt64(MediaTagCategoryTable.ColumnId);
+                IReaderToken<string> nameToken = command.PutQueryString(MediaTagCategoryTable.ColumnName);
+                using SelectCommand.IReader reader = command.Execute();
+                while (reader.Read())
+                {
+                    string name = nameToken.GetValue().Trim();
+                    if (name.Length > 0)
+                    {
+                        categories[idToken.GetValue()] = name;
+                    }
+                }
+            }
+
+            HashSet<TagKey> tags = [];
+            {
+                SelectCommand tagCategorySubquery = SelectCommand.Create(MediaTagCategoryTable.Instance)
+                    .AppendCondition(new InCondition(ColumnOrValue.FromColumn(MediaTagCategoryTable.ColumnId), categorySubquery));
+                tagCategorySubquery.PutQueryInt64(MediaTagCategoryTable.ColumnId);
+
+                SelectCommand command = SelectCommand.Create(MediaTagTable.Instance)
+                    .AppendCondition(new InCondition(ColumnOrValue.FromColumn(MediaTagTable.ColumnTagCategoryId), tagCategorySubquery));
+                IReaderToken<string> contentToken = command.PutQueryString(MediaTagTable.ColumnContent);
+                IReaderToken<long> categoryIdToken = command.PutQueryInt64(MediaTagTable.ColumnTagCategoryId);
+                using SelectCommand.IReader reader = command.Execute();
+                while (reader.Read())
+                {
+                    string content = contentToken.GetValue().Trim();
+                    if (content.Length == 0 || !categories.TryGetValue(categoryIdToken.GetValue(), out string? category))
+                    {
+                        continue;
+                    }
+
+                    tags.Add(new(category, content));
+                }
+            }
+
+            return [.. tags];
+        });
+    }
+
     private static Task AlterLibrary(Func<Task> func)
     {
         QueuedTask item = new(func);
