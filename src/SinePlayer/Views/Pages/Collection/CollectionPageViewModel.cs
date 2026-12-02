@@ -9,11 +9,13 @@ using System.Threading;
 using System.Threading.Tasks;
 
 using SinePlayer.Common.Actions;
+using SinePlayer.Common.Constants;
 using SinePlayer.Common.Localization;
 using SinePlayer.Core.Common.DebugTools;
 using SinePlayer.Core.Common.Lifecycle;
 using SinePlayer.Core.Common.Threading;
 using SinePlayer.Core.Common.Utils;
+using SinePlayer.Data.Database;
 using SinePlayer.Data.Models.Media;
 using SinePlayer.Data.Models.Misc;
 using SinePlayer.Helpers.MenuFlyoutHelpers;
@@ -131,8 +133,8 @@ internal partial class CollectionPageViewModel : INotifyPropertyChanged
 
     public string ItemCountText => StringResourceProvider.Instance.NItems.Replace("$n", ItemCount.ToString());
 
-    private MediaFilterModel.ViewTypeEnum _viewType = MediaFilterModel.ViewTypeEnum.LargeLandscape;
-    public MediaFilterModel.ViewTypeEnum ViewType
+    private ViewTypeEnum _viewType = ViewTypeEnum.LargeLandscape;
+    public ViewTypeEnum ViewType
     {
         get => _viewType;
         set
@@ -190,7 +192,8 @@ internal partial class CollectionPageViewModel : INotifyPropertyChanged
 
         _searchEngine.SetResultCallback(OnSearchResult);
 
-        ViewType = MediaFilterModel.Instance.LastViewType;
+        string? viewType = AppDB.MainRegistry.CreateKey(RegistryNames.STATE).GetValue<string>(RegistryNames.StateKey.COLLECTION_VIEW_TYPE);
+        ViewType = ViewTypeEnumExt.StringToViewType(viewType);
 
         Refresh();
     }
@@ -308,7 +311,7 @@ internal partial class CollectionPageViewModel : INotifyPropertyChanged
         });
     }
 
-    public void SelectViewType(MediaFilterModel.ViewTypeEnum viewType)
+    public void SelectViewType(ViewTypeEnum viewType)
     {
         if (ViewType == viewType)
         {
@@ -316,7 +319,7 @@ internal partial class CollectionPageViewModel : INotifyPropertyChanged
         }
 
         ViewType = viewType;
-        MediaFilterModel.Instance.LastViewType = viewType;
+        AppDB.MainRegistry.CreateKey(RegistryNames.STATE).Set(RegistryNames.StateKey.COLLECTION_VIEW_TYPE, ViewTypeEnumExt.ViewTypeToString(viewType));
     }
 
     //

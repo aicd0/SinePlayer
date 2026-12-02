@@ -15,26 +15,26 @@ namespace SinePlayer.UserControls.Misc;
 
 internal sealed partial class ViewTypeSelector : BaseUserControl
 {
-    public delegate void ViewTypeChangedEventHandler(MediaFilterModel.ViewTypeEnum viewType);
+    public delegate void ViewTypeChangedEventHandler(ViewTypeEnum viewType);
     public event ViewTypeChangedEventHandler? ViewTypeChanged;
 
-    private static readonly List<MediaFilterModel.ViewTypeEnum> _viewTypes = [
-        MediaFilterModel.ViewTypeEnum.LargePortrait,
-        MediaFilterModel.ViewTypeEnum.LargeLandscape,
-        MediaFilterModel.ViewTypeEnum.Medium,
+    private static readonly List<ViewTypeEnum> _viewTypes = [
+        ViewTypeEnum.LargePortrait,
+        ViewTypeEnum.LargeLandscape,
+        ViewTypeEnum.Medium,
     ];
 
-    public MediaFilterModel.ViewTypeEnum SelectedViewType
+    public ViewTypeEnum SelectedViewType
     {
-        get => (MediaFilterModel.ViewTypeEnum)GetValue(SelectedViewTypeProperty);
+        get => (ViewTypeEnum)GetValue(SelectedViewTypeProperty);
         set => SetValue(SelectedViewTypeProperty, value);
     }
 
     public static readonly DependencyProperty SelectedViewTypeProperty = DependencyProperty.Register(
         nameof(SelectedViewType),
-        typeof(MediaFilterModel.ViewTypeEnum),
+        typeof(ViewTypeEnum),
         typeof(ViewTypeSelector),
-        new PropertyMetadata(MediaFilterModel.ViewTypeEnum.LargeLandscape));
+        new PropertyMetadata(ViewTypeEnum.LargeLandscape));
 
     public ViewTypeSelector()
     {
@@ -51,26 +51,26 @@ internal sealed partial class ViewTypeSelector : BaseUserControl
     private void RebuildItems(MenuFlyout flyout)
     {
         flyout.Items.Clear();
-        foreach (MediaFilterModel.ViewTypeEnum viewType in _viewTypes)
+        foreach (ViewTypeEnum viewType in _viewTypes)
         {
             var item = new ToggleMenuFlyoutItem
             {
                 Text = ViewTypeToDisplayName(viewType),
                 IsChecked = viewType == SelectedViewType,
             };
-            MediaFilterModel.ViewTypeEnum selected = viewType;
+            ViewTypeEnum selected = viewType;
             item.Click += (sender, args) => ViewTypeChanged?.Invoke(selected);
             flyout.Items.Add(item);
         }
     }
 
-    private static string ViewTypeToDisplayName(MediaFilterModel.ViewTypeEnum viewType)
+    private static string ViewTypeToDisplayName(ViewTypeEnum viewType)
     {
         return viewType switch
         {
-            MediaFilterModel.ViewTypeEnum.LargePortrait => StringResourceProvider.Instance.ViewTypeLargePortrait,
-            MediaFilterModel.ViewTypeEnum.LargeLandscape => StringResourceProvider.Instance.ViewTypeLargeLandscape,
-            MediaFilterModel.ViewTypeEnum.Medium => StringResourceProvider.Instance.ViewTypeMedium,
+            ViewTypeEnum.LargePortrait => StringResourceProvider.Instance.ViewTypeLargePortrait,
+            ViewTypeEnum.LargeLandscape => StringResourceProvider.Instance.ViewTypeLargeLandscape,
+            ViewTypeEnum.Medium => StringResourceProvider.Instance.ViewTypeMedium,
             _ => "Unknown"
         };
     }

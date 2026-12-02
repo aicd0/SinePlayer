@@ -47,7 +47,7 @@ internal partial class HomePageViewModel : INotifyPropertyChanged
     public readonly MutableLiveData<string> UrlLiveData = new();
     public readonly MutableLiveData<FilterModel> FilterLiveData = new();
     public readonly MutableLiveData<bool> GroupingEnabledLiveData = new();
-    public readonly MutableLiveData<MediaFilterModel.ViewTypeEnum> ViewTypeLiveData = new();
+    public readonly MutableLiveData<ViewTypeEnum> ViewTypeLiveData = new();
 
     public List<MediaItemViewModel> UngroupedMediaItems { get; private set; } = [];
     public List<MediaGroupViewModel> GroupedMediaItems { get; private set; } = [];
@@ -248,7 +248,7 @@ internal partial class HomePageViewModel : INotifyPropertyChanged
     // Filters
     //
 
-    public void SelectViewType(MediaFilterModel.ViewTypeEnum viewType)
+    public void SelectViewType(ViewTypeEnum viewType)
     {
         _sharedDispatcher.Submit(() =>
         {

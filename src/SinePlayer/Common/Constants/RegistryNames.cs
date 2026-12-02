@@ -23,6 +23,7 @@ internal static class RegistryNames
 
     public static class StateKey
     {
+        public const string COLLECTION_VIEW_TYPE = "CollectionViewType";
         public const string LOG_STARTED = "LogStarted";
         public const string PLAYER_OVERLAY_PINNED = "PlayerOverlayPinned";
         public const string PLAYER_POSITION_COUNTDOWN = "PlayerPositionCountdown";
