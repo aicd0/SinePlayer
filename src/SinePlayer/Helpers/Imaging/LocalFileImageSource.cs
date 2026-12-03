@@ -43,7 +43,7 @@ internal sealed partial class LocalFileImageSource : IImageSource
 
         public string CacheKey => path;
 
-        public string Fingerprint => FileUtils.GetFileSignature(path);
+        public string? Fingerprint => FileUtils.GetFileSignature(path);
 
         public bool IsVector => false;
 

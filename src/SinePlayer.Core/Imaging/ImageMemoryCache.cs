@@ -433,7 +433,7 @@ internal sealed partial class ImageMemoryCache
 
         public bool Matches(string? fingerprint)
         {
-            return fingerprint is null || Fingerprint == fingerprint;
+            return string.IsNullOrEmpty(fingerprint) || Fingerprint == fingerprint;
         }
 
         public void Free()

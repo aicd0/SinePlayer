@@ -658,7 +658,7 @@ public static partial class ImageLoader
         ImageLoaderContext context,
         ImageLoaderScheduler.Request request,
         string cacheEntryKey,
-        string fingerprint,
+        string? fingerprint,
         Size originalSize,
         bool isVector,
         LRUCache imageCache,
@@ -728,7 +728,11 @@ public static partial class ImageLoader
             }
 
             record.PutCacheEntry(cacheEntryKey, entry);
-            record.PutExt(ImageCacheExt.IMAGE_META_FINGERPRINT, fingerprint);
+            if (!string.IsNullOrEmpty(fingerprint))
+            {
+                record.PutExt(ImageCacheExt.IMAGE_META_FINGERPRINT, fingerprint);
+            }
+
             record.Save();
         }
         finally
