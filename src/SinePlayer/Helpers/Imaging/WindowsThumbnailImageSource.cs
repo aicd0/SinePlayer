@@ -83,7 +83,7 @@ internal sealed partial class WindowsThumbnailImageSource : IImageSource
 
         public string CacheKey => uri;
 
-        public string Fingerprint => FileUtils.GetFileSignature(path);
+        public string? Fingerprint => FileUtils.GetFileSignature(path);
 
         public bool IsVector => false;
 
