@@ -141,9 +141,9 @@ internal sealed class PlayerGestureController
         StartLongPress();
     }
 
-    public void Move(IList<PointerPoint> points)
+    public void Move(IList<PointerPoint>? points)
     {
-        if (points.Count == 0)
+        if (points is null || points.Count == 0)
         {
             return;
         }
