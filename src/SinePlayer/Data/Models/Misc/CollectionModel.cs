@@ -22,6 +22,14 @@ internal static class CollectionModel
     // Queries
     //
 
+    public static ICondition CreateMemberCondition(long collectionId)
+    {
+        SelectCommand subquery = SelectCommand.Create(MediaCollectionTable.Instance)
+            .AppendCondition(MediaCollectionTable.ColumnCollectionId, collectionId);
+        _ = subquery.PutQueryInt64(MediaCollectionTable.ColumnMediaId);
+        return new InCondition(ColumnOrValue.FromColumn(MediaTable.ColumnId), subquery);
+    }
+
     public static async Task<IReadOnlyList<long>> GetAllCollectionIds()
     {
         return await MediaHandle.Enqueue(() =>
@@ -39,17 +47,34 @@ internal static class CollectionModel
         });
     }
 
-    public static Task<long> FindIdByLocation(string location)
+    public static async Task<List<long>> GetMemberMediaIds(IEnumerable<long> collectionIds)
     {
-        return MediaHandle.Enqueue(() =>
+        List<long> ids = [.. collectionIds.Where(x => x >= 0).Distinct()];
+        if (ids.Count == 0)
         {
-            SelectCommand command = SelectCommand.Create(MediaTable.Instance)
-                .AppendCondition(MediaTable.ColumnLocation, location)
-                .AppendCondition(MediaTable.ColumnType, (long)MediaType.Collection)
-                .Limit(1);
-            IReaderToken<long> idToken = command.PutQueryInt64(MediaTable.ColumnId);
-            using SelectCommand.IReader reader = command.Execute();
-            return reader.Read() ? idToken.GetValue() : -1L;
+            return [];
+        }
+
+        return await MediaHandle.Enqueue(() =>
+        {
+            List<long> results = [];
+            HashSet<long> seen = [];
+            foreach (IEnumerable<long> chunk in SqlUtils.ChunkBy(ids))
+            {
+                SelectCommand command = SelectCommand.Create(MediaCollectionTable.Instance)
+                    .AppendCondition(new InCondition(ColumnOrValue.FromColumn(MediaCollectionTable.ColumnCollectionId), chunk));
+                IReaderToken<long> mediaIdToken = command.PutQueryInt64(MediaCollectionTable.ColumnMediaId);
+                using SelectCommand.IReader reader = command.Execute();
+                while (reader.Read())
+                {
+                    long mediaId = mediaIdToken.GetValue();
+                    if (seen.Add(mediaId))
+                    {
+                        results.Add(mediaId);
+                    }
+                }
+            }
+            return results;
         });
     }
 
@@ -89,12 +114,18 @@ internal static class CollectionModel
         });
     }
 
-    public static ICondition CreateMemberCondition(long collectionId)
+    public static Task<long> FindIdByLocation(string location)
     {
-        SelectCommand subquery = SelectCommand.Create(MediaCollectionTable.Instance)
-            .AppendCondition(MediaCollectionTable.ColumnCollectionId, collectionId);
-        _ = subquery.PutQueryInt64(MediaCollectionTable.ColumnMediaId);
-        return new InCondition(ColumnOrValue.FromColumn(MediaTable.ColumnId), subquery);
+        return MediaHandle.Enqueue(() =>
+        {
+            SelectCommand command = SelectCommand.Create(MediaTable.Instance)
+                .AppendCondition(MediaTable.ColumnLocation, location)
+                .AppendCondition(MediaTable.ColumnType, (long)MediaType.Collection)
+                .Limit(1);
+            IReaderToken<long> idToken = command.PutQueryInt64(MediaTable.ColumnId);
+            using SelectCommand.IReader reader = command.Execute();
+            return reader.Read() ? idToken.GetValue() : -1L;
+        });
     }
 
     //

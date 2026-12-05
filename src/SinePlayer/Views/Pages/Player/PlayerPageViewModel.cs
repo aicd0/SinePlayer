@@ -7,8 +7,8 @@ using System.ComponentModel;
 using SinePlayer.Common.Actions;
 using SinePlayer.Common.Localization;
 using SinePlayer.Core.Common.Lifecycle;
+using SinePlayer.Data.Models.Favorite;
 using SinePlayer.Data.Models.Media;
-using SinePlayer.Data.Models.Misc;
 using SinePlayer.Data.Models.Playback;
 using SinePlayer.Data.Tables;
 namespace SinePlayer.Views.Pages.Player;
@@ -337,7 +337,7 @@ internal partial class PlayerPageViewModel : INotifyPropertyChanged
 
     private void UpdateFavoriteStatusInternal(MediaModel media)
     {
-        SetFavorite(FavoriteModel.Instance.FromId(media.Id) != null);
+        SetFavorite(FavoriteModel.Instance.Contains(media.Id));
     }
 
     #endregion

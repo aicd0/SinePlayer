@@ -21,6 +21,7 @@ using SinePlayer.Core.Common.Threading;
 using SinePlayer.Core.Common.Utils;
 using SinePlayer.Core.Database.SqlHelpers;
 using SinePlayer.Data.Database;
+using SinePlayer.Data.Models.Favorite;
 using SinePlayer.Data.Models.Misc;
 using SinePlayer.Data.Models.TagInfo;
 using SinePlayer.Data.Tables;
@@ -1092,7 +1093,7 @@ internal sealed partial class MediaModel : IEquatable<MediaModel>, SDK.Plugins.M
             }
         });
 
-        FavoriteModel.Instance.BatchRemoveWithId([.. ids]);
+        FavoriteModel.Instance.BatchRemoveWithMediaIds([.. ids]);
 
         List<Task> resourceTasks = [];
         foreach (string resourceId in resourceIds)

@@ -10,8 +10,8 @@ using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Controls.Primitives;
 
 using SinePlayer.Common.Localization;
+using SinePlayer.Data.Models.Favorite;
 using SinePlayer.Data.Models.Media;
-using SinePlayer.Data.Models.Misc;
 using SinePlayer.Helpers.MenuFlyoutHelpers;
 using SinePlayer.Helpers.Misc;
 
@@ -195,7 +195,7 @@ internal partial class MediaItemViewModel : INotifyPropertyChanged
         _title = Media.Title;
         int rating = media.Rating;
         _rating = rating >= 0 ? Math.Round(rating * 0.05F, 1, MidpointRounding.AwayFromZero).ToString("0.#") : string.Empty;
-        _isFavorite = FavoriteModel.Instance.FromId(media.Id) != null;
+        _isFavorite = FavoriteModel.Instance.Contains(media.Id);
         _isHidden = media.IsHidden;
         _duration = FormatDuration(media.DurationMs);
         _coverImageUri = MediaExt.GetCoverImageUri(media);

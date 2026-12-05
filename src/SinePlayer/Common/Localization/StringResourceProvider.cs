@@ -348,6 +348,8 @@ public class StringResourceProvider
     public string Select => GetResourceString("Select");
     public string SelectAll => GetResourceString("SelectAll");
     public string SelectAudioTrack => GetResourceString("SelectAudioTrack");
+    public string SelectCollectionMediaOff => GetResourceString("SelectCollectionMediaOff");
+    public string SelectCollectionMediaOn => GetResourceString("SelectCollectionMediaOn");
     public string SelectSubtitleTrack => GetResourceString("SelectSubtitleTrack");
     public string SelectVideoTrack => GetResourceString("SelectVideoTrack");
     public string SendFeedback => GetResourceString("SendFeedback");

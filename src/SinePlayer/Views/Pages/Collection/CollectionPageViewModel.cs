@@ -16,6 +16,7 @@ using SinePlayer.Core.Common.Lifecycle;
 using SinePlayer.Core.Common.Threading;
 using SinePlayer.Core.Common.Utils;
 using SinePlayer.Data.Database;
+using SinePlayer.Data.Models.Favorite;
 using SinePlayer.Data.Models.Media;
 using SinePlayer.Data.Models.Misc;
 using SinePlayer.Helpers.MenuFlyoutHelpers;
@@ -302,7 +303,7 @@ internal partial class CollectionPageViewModel : INotifyPropertyChanged
         {
             if (isFavorite)
             {
-                FavoriteModel.Instance.RemoveWithId(collection.Id, true);
+                FavoriteModel.Instance.RemoveWithMediaId(collection.Id, true);
             }
             else
             {
@@ -336,7 +337,7 @@ internal partial class CollectionPageViewModel : INotifyPropertyChanged
             return;
         }
 
-        bool isFavorite = FavoriteModel.Instance.FromId(collection.Id) != null;
+        bool isFavorite = FavoriteModel.Instance.Contains(collection.Id);
         _collection = collection;
 
         await MainThreadUtils.RunInMainThread(() =>
@@ -384,10 +385,11 @@ internal partial class CollectionPageViewModel : INotifyPropertyChanged
                     Route route = OpenMediaHelper.GetMediaRoute(media, playQueue: playQueue);
                     OpenMediaHelper.OpenMedia(_actionHandler, route);
                 },
-                OnRequestContextFlyoutAsync = model =>
+                OnRequestContextFlyoutAsync = async model =>
                 {
-                    IEnumerable<MediaModel>? selectedMedia = MediaSelection.IsSelectMode ? MediaSelection.GetSelectedMedia() : null;
-                    return MediaMenuCreator.CreateMediaMenuItems(
+                    IEnumerable<MediaModel>? selectedMedia = MediaSelection.IsSelectMode ?
+                        await MediaSelection.GetSelectedMedia() : null;
+                    return await MediaMenuCreator.CreateMediaMenuItems(
                         _actionHandler,
                         media,
                         playQueue: playQueue,

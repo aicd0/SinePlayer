@@ -544,10 +544,11 @@ internal partial class HomePageViewModel : INotifyPropertyChanged
                     Route route = OpenMediaHelper.GetMediaRoute(media, playQueue: playQueue);
                     OpenMediaHelper.OpenMedia(_actionHandler, route);
                 },
-                OnRequestContextFlyoutAsync = model =>
+                OnRequestContextFlyoutAsync = async model =>
                 {
-                    IReadOnlyList<MediaModel>? selectedMedia = MediaSelection.IsSelectMode ? MediaSelection.GetSelectedMedia() : null;
-                    return MediaMenuCreator.CreateMediaMenuItems(
+                    IReadOnlyList<MediaModel>? selectedMedia = MediaSelection.IsSelectMode ?
+                        await MediaSelection.GetSelectedMedia() : null;
+                    return await MediaMenuCreator.CreateMediaMenuItems(
                         _actionHandler,
                         media,
                         playQueue: playQueue,

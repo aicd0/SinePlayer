@@ -1216,6 +1216,12 @@ Im abgesicherten Modus starten?</value>
   <data name="SelectAudioTrack" xml:space="preserve">
     <value>Audiospur auswählen</value>
   </data>
+  <data name="SelectCollectionMediaOff" xml:space="preserve">
+    <value>Ohne Inhalte</value>
+  </data>
+  <data name="SelectCollectionMediaOn" xml:space="preserve">
+    <value>Mit Inhalten</value>
+  </data>
   <data name="SelectSubtitleTrack" xml:space="preserve">
     <value>Untertitelspur auswählen</value>
   </data>

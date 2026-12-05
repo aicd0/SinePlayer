@@ -1216,6 +1216,12 @@ Start in Safe Mode?</value>
   <data name="SelectAudioTrack" xml:space="preserve">
     <value>Select audio track</value>
   </data>
+  <data name="SelectCollectionMediaOff" xml:space="preserve">
+    <value>Contents off</value>
+  </data>
+  <data name="SelectCollectionMediaOn" xml:space="preserve">
+    <value>Contents on</value>
+  </data>
   <data name="SelectSubtitleTrack" xml:space="preserve">
     <value>Select subtitle track</value>
   </data>

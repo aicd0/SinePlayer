@@ -170,10 +170,11 @@ internal partial class SearchPageViewModel : INotifyPropertyChanged
                         Route route = OpenMediaHelper.GetMediaRoute(media, playQueue: playQueue);
                         OpenMediaHelper.OpenMedia(_actionHandler, route);
                     },
-                    OnRequestContextFlyoutAsync = model =>
+                    OnRequestContextFlyoutAsync = async model =>
                     {
-                        IEnumerable<MediaModel>? selection = MediaSelection.IsSelectMode ? MediaSelection.GetSelectedMedia() : null;
-                        return MediaMenuCreator.CreateMediaMenuItems(
+                        IEnumerable<MediaModel>? selection = MediaSelection.IsSelectMode ?
+                            await MediaSelection.GetSelectedMedia() : null;
+                        return await MediaMenuCreator.CreateMediaMenuItems(
                             _actionHandler,
                             media,
                             playQueue: playQueue,
