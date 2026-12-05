@@ -138,6 +138,11 @@
                     Icon="SelectAll"
                     IsChecked="{x:Bind ViewModel.IsCommandBarSelectAllToggled, Mode=OneWay}"
                     Label="{x:Bind StringResource.SelectAll}" />
+                <AppBarButton Click="IncludeCollectionMediaButton_Click" Label="{x:Bind GetIncludeCollectionMediaLabel(ViewModel.IsIncludeCollectionMedia), Mode=OneWay}">
+                    <AppBarButton.Icon>
+                        <FontIcon Glyph="{x:Bind GetIncludeCollectionMediaGlyph(ViewModel.IsIncludeCollectionMedia), Mode=OneWay}" />
+                    </AppBarButton.Icon>
+                </AppBarButton>
                 <AppBarSeparator />
                 <AppBarButton
                     Click="FavoriteButton_Click"

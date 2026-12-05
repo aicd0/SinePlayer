@@ -29,6 +29,7 @@ internal static class RegistryNames
         public const string PLAYER_POSITION_COUNTDOWN = "PlayerPositionCountdown";
         public const string PLAYER_SETTINGS_COLLAPSED_SECTIONS = "PlayerSettingsCollapsedSections";
         public const string SELECTED_PLAYER_SETTINGS_TAB = "SelectedPlayerSettingsTab";
+        public const string SELECTION_INCLUDE_COLLECTION_MEDIA = "SelectionIncludeCollectionMedia";
         public const string SHOW_INSTALL_PLUGIN_WARNING = "ShowInstallPluginWarning";
         public const string SIDEBAR_OPEN = "SidebarOpen";
         public const string SIDEBAR_PINNED = "SidebarPinned";

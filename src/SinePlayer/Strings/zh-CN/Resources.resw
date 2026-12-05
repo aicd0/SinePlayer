@@ -1216,6 +1216,12 @@ $plugins</value>
   <data name="SelectAudioTrack" xml:space="preserve">
     <value>选择音频轨道</value>
   </data>
+  <data name="SelectCollectionMediaOff" xml:space="preserve">
+    <value>不含内容</value>
+  </data>
+  <data name="SelectCollectionMediaOn" xml:space="preserve">
+    <value>含内容</value>
+  </data>
   <data name="SelectSubtitleTrack" xml:space="preserve">
     <value>选择字幕轨道</value>
   </data>

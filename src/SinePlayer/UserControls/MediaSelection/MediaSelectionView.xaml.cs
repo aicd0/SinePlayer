@@ -20,6 +20,7 @@ using SinePlayer.Common.Utils;
 using SinePlayer.Core.Common.Algorithm;
 using SinePlayer.Core.Common.DebugTools;
 using SinePlayer.Core.Common.Utils;
+using SinePlayer.Data.Models.Favorite;
 using SinePlayer.Data.Models.Media;
 using SinePlayer.Data.Models.Misc;
 using SinePlayer.Helpers.MenuFlyoutHelpers;
@@ -102,6 +103,16 @@ internal sealed partial class MediaSelectionView : BaseUserControl
 
         ApplyContentPadding();
         ApplyItemViewType();
+    }
+
+    public string GetIncludeCollectionMediaLabel(bool enabled)
+    {
+        return enabled ? StringResource.SelectCollectionMediaOn : StringResource.SelectCollectionMediaOff;
+    }
+
+    public string GetIncludeCollectionMediaGlyph(bool enabled)
+    {
+        return enabled ? "\uF5EE" : "\uF5ED";
     }
 
     public void Initialize(MediaSelectionViewModel viewModel, ActionHandler actionHandler)
@@ -215,6 +226,17 @@ internal sealed partial class MediaSelectionView : BaseUserControl
         }
     }
 
+    private void IncludeCollectionMediaButton_Click(object sender, RoutedEventArgs e)
+    {
+        MediaSelectionViewModel? viewModel = ViewModel;
+        if (viewModel is null)
+        {
+            return;
+        }
+
+        viewModel.SetIncludeCollectionMedia(!viewModel.IsIncludeCollectionMedia);
+    }
+
     private void FavoriteButton_Click(object sender, RoutedEventArgs e)
     {
         MediaSelectionViewModel? viewModel = ViewModel;
@@ -223,12 +245,15 @@ internal sealed partial class MediaSelectionView : BaseUserControl
             return;
         }
 
-        IReadOnlyList<MediaModel> mediaItems = viewModel.GetSelectedMedia();
-        FavoriteModel.Instance.BatchAdd([.. mediaItems.Select(x => new FavoriteModel.FavoriteItem
+        CoroutineUtils.Run(() => BusyStateManager.WithBusyState(async () =>
         {
-            Id = x.Id,
-            Title = x.Title,
-        })]);
+            IReadOnlyList<MediaModel> mediaItems = await viewModel.GetSelectedMedia();
+            FavoriteModel.Instance.BatchAdd([.. mediaItems.Select(x => new FavoriteModel.FavoriteItem
+            {
+                MediaId = x.Id,
+                Title = x.Title,
+            })]);
+        }));
     }
 
     private void UnfavoriteButton_Click(object sender, RoutedEventArgs e)
@@ -239,8 +264,11 @@ internal sealed partial class MediaSelectionView : BaseUserControl
             return;
         }
 
-        IReadOnlyList<MediaModel> mediaItems = viewModel.GetSelectedMedia();
-        FavoriteModel.Instance.BatchRemoveWithId([.. mediaItems.Select(x => x.Id)]);
+        CoroutineUtils.Run(() => BusyStateManager.WithBusyState(async () =>
+        {
+            IReadOnlyList<MediaModel> mediaItems = await viewModel.GetSelectedMedia();
+            FavoriteModel.Instance.BatchRemoveWithMediaIds([.. mediaItems.Select(x => x.Id)]);
+        }));
     }
 
     private void CompletionStatusButton_Click(object sender, RoutedEventArgs e)
@@ -256,16 +284,19 @@ internal sealed partial class MediaSelectionView : BaseUserControl
             return;
         }
 
-        IReadOnlyList<MediaModel> mediaItems = viewModel.GetSelectedMedia();
-        List<BaseMenuFlyoutItemModel> menuItems = MediaMenuCreator.CreateCompletionStatusMenuItems(mediaItems);
-
-        var flyout = new MenuFlyout();
-        foreach (BaseMenuFlyoutItemModel item in menuItems)
+        CoroutineUtils.Run(() => BusyStateManager.WithBusyState(async () =>
         {
-            flyout.Items.Add(item.CreateMenuFlyoutItem());
-        }
+            IReadOnlyList<MediaModel> mediaItems = await viewModel.GetSelectedMedia();
+            List<BaseMenuFlyoutItemModel> menuItems = MediaMenuCreator.CreateCompletionStatusMenuItems(mediaItems);
 
-        flyout.ShowAt(anchor, new FlyoutShowOptions { Placement = FlyoutPlacementMode.Top });
+            var flyout = new MenuFlyout();
+            foreach (BaseMenuFlyoutItemModel item in menuItems)
+            {
+                flyout.Items.Add(item.CreateMenuFlyoutItem());
+            }
+
+            flyout.ShowAt(anchor, new FlyoutShowOptions { Placement = FlyoutPlacementMode.Top });
+        }));
     }
 
     private void HideButton_Click(object sender, RoutedEventArgs e)
@@ -286,12 +317,15 @@ internal sealed partial class MediaSelectionView : BaseUserControl
             return;
         }
 
-        IReadOnlyList<MediaModel> mediaItems = viewModel.GetSelectedMedia();
-        string idList = string.Join(',', mediaItems.Select(x => x.Id.ToString()));
-        ActionModel actionModel = ActionModel.Builder.Create(RemoveMediaProvider.NAME)
-            .AddParameter(RemoveMediaProvider.PARAM_MEDIA_ID, idList)
-            .Build();
-        _actionHandler.HandleNoResult(actionModel);
+        CoroutineUtils.Run(() => BusyStateManager.WithBusyState(async () =>
+        {
+            IReadOnlyList<MediaModel> mediaItems = await viewModel.GetSelectedMedia();
+            string idList = string.Join(',', mediaItems.Select(x => x.Id.ToString()));
+            ActionModel actionModel = ActionModel.Builder.Create(RemoveMediaProvider.NAME)
+                .AddParameter(RemoveMediaProvider.PARAM_MEDIA_ID, idList)
+                .Build();
+            _actionHandler.HandleNoResult(actionModel);
+        }));
     }
 
     private void SetSelectedMediaHidden(bool hidden)
@@ -302,10 +336,10 @@ internal sealed partial class MediaSelectionView : BaseUserControl
             return;
         }
 
-        IReadOnlyList<MediaModel> mediaItems = viewModel.GetSelectedMedia();
-        CoroutineUtils.Run(() => BusyStateManager.WithBusyState(() =>
+        CoroutineUtils.Run(() => BusyStateManager.WithBusyState(async () =>
         {
-            return Task.WhenAll(mediaItems.Select(x => x.SetHidden(hidden)));
+            IReadOnlyList<MediaModel> mediaItems = await viewModel.GetSelectedMedia();
+            await Task.WhenAll(mediaItems.Select(x => x.SetHidden(hidden)));
         }));
     }
 

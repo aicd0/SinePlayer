@@ -1216,6 +1216,12 @@ Démarrer en mode sans échec ?</value>
   <data name="SelectAudioTrack" xml:space="preserve">
     <value>Sélectionner la piste audio</value>
   </data>
+  <data name="SelectCollectionMediaOff" xml:space="preserve">
+    <value>Sans contenus</value>
+  </data>
+  <data name="SelectCollectionMediaOn" xml:space="preserve">
+    <value>Avec contenus</value>
+  </data>
   <data name="SelectSubtitleTrack" xml:space="preserve">
     <value>Sélectionner la piste de sous-titres</value>
   </data>

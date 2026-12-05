@@ -18,6 +18,7 @@ using SinePlayer.Common.Misc;
 using SinePlayer.Common.Utils;
 using SinePlayer.Core.Common.Algorithm;
 using SinePlayer.Core.Common.Utils;
+using SinePlayer.Data.Models.Favorite;
 using SinePlayer.Data.Models.Media;
 using SinePlayer.Data.Models.Misc;
 using SinePlayer.Helpers.Misc;
@@ -64,13 +65,13 @@ internal sealed partial class FavoritePage : BasePage
 
     private async Task Update()
     {
-        static void CollectItemIds(List<FavoriteModel.ExternalNodeModel> nodes, List<long> ids)
+        static void CollectItemIds(IReadOnlyList<FavoriteNode> nodes, List<long> ids)
         {
-            foreach (FavoriteModel.ExternalNodeModel node in nodes)
+            foreach (FavoriteNode node in nodes)
             {
-                if (node.Type == "i")
+                if (node.Type == FavoriteNodeType.Item)
                 {
-                    ids.Add(node.Id);
+                    ids.Add(node.MediaId);
                 }
                 else
                 {
@@ -79,21 +80,20 @@ internal sealed partial class FavoritePage : BasePage
             }
         }
 
-        static void FillNode(List<FavoriteModel.ExternalNodeModel> it, ObservableCollection<FavoriteItemViewModel> et, Dictionary<long, MediaModel> mediaMap)
+        static void FillNode(IReadOnlyList<FavoriteNode> it, ObservableCollection<FavoriteItemViewModel> et, Dictionary<long, MediaModel> mediaMap)
         {
-            foreach (FavoriteModel.ExternalNodeModel inode in it)
+            foreach (FavoriteNode inode in it)
             {
-                FavoriteNodeType type = inode.Type == "i" ? FavoriteNodeType.Item : FavoriteNodeType.Filter;
-                var enode = new FavoriteItemViewModel(inode.Name, type);
+                var enode = new FavoriteItemViewModel(inode.Name, inode.Type);
 
-                if (type == FavoriteNodeType.Filter)
+                if (inode.Type == FavoriteNodeType.Filter)
                 {
                     FillNode(inode.Children, enode.Children, mediaMap);
                 }
                 else
                 {
-                    enode.Id = inode.Id;
-                    mediaMap.TryGetValue(inode.Id, out MediaModel? media);
+                    enode.MediaId = inode.MediaId;
+                    mediaMap.TryGetValue(inode.MediaId, out MediaModel? media);
                     enode.Media = media;
                 }
 
@@ -101,14 +101,9 @@ internal sealed partial class FavoritePage : BasePage
             }
         }
 
-        FavoriteModel.ExternalModel model = FavoriteModel.Instance.GetModel();
-        if (model == null)
-        {
-            return;
-        }
-
+        IReadOnlyList<FavoriteNode> nodes = FavoriteModel.Instance.GetNodes();
         List<long> itemIds = [];
-        CollectItemIds(model.Children, itemIds);
+        CollectItemIds(nodes, itemIds);
 
         List<MediaModel> mediaItems = await MediaModel.BatchFromId(itemIds);
         Dictionary<long, MediaModel> mediaMap = new();
@@ -118,9 +113,9 @@ internal sealed partial class FavoritePage : BasePage
         }
 
         ObservableCollection<FavoriteItemViewModel> items = [];
-        FillNode(model.Children, items, mediaMap);
+        FillNode(nodes, items, mediaMap);
 
-        static bool comparer(FavoriteItemViewModel x, FavoriteItemViewModel y) => x.Type == y.Type && x.Id == y.Id;
+        static bool comparer(FavoriteItemViewModel x, FavoriteItemViewModel y) => x.Type == y.Type && x.MediaId == y.MediaId;
         static void updater(FavoriteItemViewModel x, FavoriteItemViewModel y)
         {
             x.Name = y.Name;
@@ -144,29 +139,18 @@ internal sealed partial class FavoritePage : BasePage
 
     private void Save()
     {
-        void helper(List<FavoriteModel.ExternalNodeModel> it, ObservableCollection<FavoriteItemViewModel> et)
+        static FavoriteNode CreateNode(FavoriteItemViewModel item)
         {
-            foreach (FavoriteItemViewModel enode in et)
+            List<FavoriteNode> children = [];
+            foreach (FavoriteItemViewModel child in item.Children)
             {
-                var inode = new FavoriteModel.ExternalNodeModel(
-                    enode.Type == FavoriteNodeType.Filter ? "f" : "i",
-                    enode.Name,
-                    enode.Id,
-                    []
-                );
-
-                if (enode.Children.Count > 0)
-                {
-                    helper(inode.Children, enode.Children);
-                }
-
-                it.Add(inode);
+                children.Add(CreateNode(child));
             }
+            return new FavoriteNode(item.Type, item.Name, item.MediaId, children);
         }
 
-        FavoriteModel.ExternalModel model = new([]);
-        helper(model.Children, DataSource);
-        FavoriteModel.Instance.UpdateModel(model);
+        List<FavoriteNode> nodes = [.. DataSource.Select(CreateNode)];
+        FavoriteModel.Instance.SetNodes(nodes);
     }
 
     private void DeleteItem(FavoriteItemViewModel item)
@@ -331,7 +315,7 @@ internal sealed partial class FavoritePage : BasePage
                 return;
             }
 
-            MediaModel? media = item.Media ?? await MediaModel.FromId(item.Id);
+            MediaModel? media = item.Media ?? await MediaModel.FromId(item.MediaId);
             if (media is null)
             {
                 DeleteItem(item);
@@ -442,7 +426,7 @@ internal sealed partial class FavoritePage : BasePage
         CoroutineUtils.Run(async () =>
         {
             var item = (FavoriteItemViewModel)((MenuFlyoutItem)sender).DataContext;
-            MediaModel? media = item.Media ?? await MediaModel.FromId(item.Id);
+            MediaModel? media = item.Media ?? await MediaModel.FromId(item.MediaId);
             if (media is null)
             {
                 DeleteItem(item);

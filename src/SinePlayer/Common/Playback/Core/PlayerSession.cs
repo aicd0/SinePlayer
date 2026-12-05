@@ -27,6 +27,7 @@ using SinePlayer.Core.Playback.Backends.FFmpeg;
 using SinePlayer.Core.Playback.Backends.Remix;
 using SinePlayer.Core.Playback.Hosting;
 using SinePlayer.Core.Test;
+using SinePlayer.Data.Models.Favorite;
 using SinePlayer.Data.Models.Media;
 using SinePlayer.Data.Models.Misc;
 using SinePlayer.Data.Models.Playback;
@@ -1235,7 +1236,7 @@ internal sealed partial class PlayerSession : IDisposable
         }
         else
         {
-            FavoriteModel.Instance.RemoveWithId(media.Id, true);
+            FavoriteModel.Instance.RemoveWithMediaId(media.Id, true);
         }
     }
 

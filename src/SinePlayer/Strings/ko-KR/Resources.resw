@@ -1216,6 +1216,12 @@ $plugins</value>
   <data name="SelectAudioTrack" xml:space="preserve">
     <value>오디오 트랙 선택</value>
   </data>
+  <data name="SelectCollectionMediaOff" xml:space="preserve">
+    <value>내용 없음</value>
+  </data>
+  <data name="SelectCollectionMediaOn" xml:space="preserve">
+    <value>내용 포함</value>
+  </data>
   <data name="SelectSubtitleTrack" xml:space="preserve">
     <value>자막 트랙 선택</value>
   </data>

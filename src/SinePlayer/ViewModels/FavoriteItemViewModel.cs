@@ -5,16 +5,11 @@ using System.Collections.ObjectModel;
 using System.ComponentModel;
 
 using SinePlayer.Common.BaseUI;
+using SinePlayer.Data.Models.Favorite;
 using SinePlayer.Data.Models.Media;
 using SinePlayer.Helpers.Misc;
 
 namespace SinePlayer.ViewModels;
-
-internal enum FavoriteNodeType
-{
-    Item,
-    Filter
-};
 
 internal partial class FavoriteItemViewModel : BaseViewModel, INotifyPropertyChanged
 {
@@ -33,7 +28,7 @@ internal partial class FavoriteItemViewModel : BaseViewModel, INotifyPropertyCha
     public MediaModel? Media { get; set; }
     public string Name { get; set; }
     public string EditingName { get; set; }
-    public long Id { get; set; }
+    public long MediaId { get; set; }
     public bool IsRenaming { get; set; }
 
     private bool _expanded;

@@ -21,6 +21,7 @@ using SinePlayer.Common.Storage;
 using SinePlayer.Common.Utils;
 using SinePlayer.Core.Common.ErrorHandling;
 using SinePlayer.Core.Common.Utils;
+using SinePlayer.Data.Models.Favorite;
 using SinePlayer.Data.Models.Media;
 using SinePlayer.Data.Models.Misc;
 using SinePlayer.Data.Models.Playback;
@@ -147,7 +148,7 @@ internal static class MediaMenuCreator
         {
             items.Add(new SeparatorMenuFlyoutItemModel());
 
-            bool isFavorite = FavoriteModel.Instance.FromId(primaryItem.Id) != null;
+            bool isFavorite = FavoriteModel.Instance.Contains(primaryItem.Id);
             if (isFavorite)
             {
                 items.Add(new SimpleMenuFlyoutItemModel()
@@ -156,7 +157,8 @@ internal static class MediaMenuCreator
                     Icon = new FontIconSource() { Glyph = "\uE8D9" },
                     Click = () =>
                     {
-                        FavoriteModel.Instance.BatchRemoveWithId(editableItems.ConvertAll(x => x.Id));
+                        FavoriteModel.Instance.BatchRemoveWithMediaIds(
+                            editableItems.ConvertAll(x => x.Id));
                     },
                 });
             }
@@ -170,7 +172,7 @@ internal static class MediaMenuCreator
                     {
                         FavoriteModel.Instance.BatchAdd(editableItems.ConvertAll(x => new FavoriteModel.FavoriteItem
                         {
-                            Id = x.Id,
+                            MediaId = x.Id,
                             Title = x.Title,
                         }));
                     },
