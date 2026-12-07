@@ -179,17 +179,6 @@ internal partial class PlayerSettingsPanelViewModel : INotifyPropertyChanged
         }
     }
 
-    private string _audioStretchMethodLabel = string.Empty;
-    public string AudioStretchMethodLabel
-    {
-        get => _audioStretchMethodLabel;
-        set
-        {
-            _audioStretchMethodLabel = value;
-            PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(AudioStretchMethodLabel)));
-        }
-    }
-
     private string _mixInvertLeftAndRightLabel = string.Empty;
     public string MixInvertLeftAndRightLabel
     {
@@ -198,6 +187,17 @@ internal partial class PlayerSettingsPanelViewModel : INotifyPropertyChanged
         {
             _mixInvertLeftAndRightLabel = value;
             PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(MixInvertLeftAndRightLabel)));
+        }
+    }
+
+    private string _audioStretchMethodLabel = string.Empty;
+    public string AudioStretchMethodLabel
+    {
+        get => _audioStretchMethodLabel;
+        set
+        {
+            _audioStretchMethodLabel = value;
+            PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(AudioStretchMethodLabel)));
         }
     }
 

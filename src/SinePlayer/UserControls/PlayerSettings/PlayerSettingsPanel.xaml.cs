@@ -830,13 +830,6 @@ internal sealed partial class PlayerSettingsPanel : BaseUserControl
             }
 
             {
-                bool modified = settings.Audio.StretchMethod != presetSettings.Audio.StretchMethod;
-                tabModified = tabModified || modified;
-                UpdateAudioStretchMethod(settings);
-                ViewModel.AudioStretchMethodLabel = GetLabel(StringResource.StretchMethod, modified);
-            }
-
-            {
                 UpdateMixSliders(settings.Audio, presetSettings.Audio);
                 bool inverseModified = settings.Audio.InvertLeftAndRight != presetSettings.Audio.InvertLeftAndRight;
                 UpdateMixInvertLeftAndRight(settings.Audio);
@@ -846,6 +839,13 @@ internal sealed partial class PlayerSettingsPanel : BaseUserControl
                     || MixPanSlider.Value != MixPanSlider.RestoreValue
                     || inverseModified;
                 tabModified = tabModified || modified;
+            }
+
+            {
+                bool modified = settings.Audio.StretchMethod != presetSettings.Audio.StretchMethod;
+                tabModified = tabModified || modified;
+                UpdateAudioStretchMethod(settings);
+                ViewModel.AudioStretchMethodLabel = GetLabel(StringResource.StretchMethod, modified);
             }
 
             _audioCategory.IsModified = tabModified;
@@ -1587,31 +1587,6 @@ internal sealed partial class PlayerSettingsPanel : BaseUserControl
         }
     }
 
-    private void UpdateAudioStretchMethod(PlayerSettingsModel settings)
-    {
-        if (AudioStretchMethodComboBox.Items.Count == 0)
-        {
-            AudioStretchMethodComboBox.Items.Add(new ComboBoxItem { Content = StringResourceProvider.Instance.None, Tag = AudioSpeedAlgorithm.None });
-            AudioStretchMethodComboBox.Items.Add(new ComboBoxItem { Content = nameof(AudioSpeedAlgorithm.WSOLA), Tag = AudioSpeedAlgorithm.WSOLA });
-        }
-
-        AudioSpeedAlgorithm method = settings.Audio.StretchMethod;
-        int index = -1;
-        for (int i = 0; i < AudioStretchMethodComboBox.Items.Count; i++)
-        {
-            if (AudioStretchMethodComboBox.Items[i] is ComboBoxItem item && item.Tag is AudioSpeedAlgorithm candidate && candidate == method)
-            {
-                index = i;
-                break;
-            }
-        }
-
-        if (AudioStretchMethodComboBox.SelectedIndex != index)
-        {
-            AudioStretchMethodComboBox.SelectedIndex = index;
-        }
-    }
-
     private void MixPanSlider_ValueChanged(object? sender, EventArgs e)
     {
         if (_updatingUI)
@@ -1730,6 +1705,31 @@ internal sealed partial class PlayerSettingsPanel : BaseUserControl
             slider.ValueChanged += MixSlider_ValueChanged;
             MixSliderHost.Children.Add(slider);
             _mixSliders.Add(new MixSliderEntry(group, slider));
+        }
+    }
+
+    private void UpdateAudioStretchMethod(PlayerSettingsModel settings)
+    {
+        if (AudioStretchMethodComboBox.Items.Count == 0)
+        {
+            AudioStretchMethodComboBox.Items.Add(new ComboBoxItem { Content = StringResourceProvider.Instance.None, Tag = AudioSpeedAlgorithm.None });
+            AudioStretchMethodComboBox.Items.Add(new ComboBoxItem { Content = nameof(AudioSpeedAlgorithm.WSOLA), Tag = AudioSpeedAlgorithm.WSOLA });
+        }
+
+        AudioSpeedAlgorithm method = settings.Audio.StretchMethod;
+        int index = -1;
+        for (int i = 0; i < AudioStretchMethodComboBox.Items.Count; i++)
+        {
+            if (AudioStretchMethodComboBox.Items[i] is ComboBoxItem item && item.Tag is AudioSpeedAlgorithm candidate && candidate == method)
+            {
+                index = i;
+                break;
+            }
+        }
+
+        if (AudioStretchMethodComboBox.SelectedIndex != index)
+        {
+            AudioStretchMethodComboBox.SelectedIndex = index;
         }
     }
 
