@@ -11,6 +11,7 @@ internal static class MediaExt
     public const string COVER_IMAGE = "CoverImage";
     public const string LINKS = "Links";
     public const string PLAYER_SETTINGS = "PlayerSettings";
+    public const string RELEASE_DATE_FORMAT = "ReleaseDateFormat";
     public const string RESOURCE_UUID = "ResourceUuid";
     public const string TRACK_SELECTION = "TrackSelection";
 
