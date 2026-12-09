@@ -447,6 +447,13 @@
                         <settings:PlayerSettingsSection.SectionContent>
                             <StackPanel Orientation="Vertical">
                                 <settings:SliderSettingView
+                                    x:Name="MixGainSlider"
+                                    Label="{x:Bind StringResource.Gain}"
+                                    Maximum="200"
+                                    Minimum="0"
+                                    StepFrequency="1"
+                                    ValueChanged="MixGainSlider_ValueChanged" />
+                                <settings:SliderSettingView
                                     x:Name="MixPanSlider"
                                     Label="{x:Bind StringResource.Pan}"
                                     Maximum="100"

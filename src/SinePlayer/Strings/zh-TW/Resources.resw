@@ -615,6 +615,9 @@
   <data name="FunctionSum" xml:space="preserve">
     <value>求和</value>
   </data>
+  <data name="Gain" xml:space="preserve">
+    <value>增益</value>
+  </data>
   <data name="General" xml:space="preserve">
     <value>一般</value>
   </data>

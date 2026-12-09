@@ -808,6 +808,118 @@ public class RemixAudioFilterTests
     }
 
     /// <summary>
+    /// The gain is a factor on the mix as a whole: every channel keeps its level relative to the others, so a fold whose
+    /// coefficients the listener never touched is scaled as readily as one that was trimmed by hand.
+    /// </summary>
+    [Test]
+    public void ScalesTheWholeMixByTheGain()
+    {
+        float[][] planes =
+        [
+            [0.5f],
+            [-0.5f],
+            [0.2f],
+            [0.9f],
+            [0.1f],
+            [-0.1f],
+        ];
+
+        using RemixAudioFilter filter = Prepare(ChannelLayout.Surround51, 6);
+        filter.Gain = 0.5f;
+        using RawAudioBuffer buffer = CreateBuffer(AudioSampleFormat.Float32, ChannelLayout.Surround51, 6, 1, planes);
+
+        OperationResult applied = filter.Apply(buffer, out RawAudioBuffer output);
+        using (output)
+        {
+            using (Assert.EnterMultipleScope())
+            {
+                Assert.That(applied.IsSuccessful, Is.True, applied.Message);
+                Assert.That(ReadSamples(output), Is.EqualTo(new[]
+                {
+                    (0.5 + (GroupLevel * 0.2) + (GroupLevel * 0.1)) * 0.5,
+                    (-0.5 + (GroupLevel * 0.2) - (GroupLevel * 0.1)) * 0.5,
+                }).Within(1e-5));
+            }
+        }
+    }
+
+    [Test]
+    public void SilencesTheMixAtZeroGain()
+    {
+        using RemixAudioFilter filter = Prepare(ChannelLayout.Stereo, 2);
+        filter.Gain = 0.0f;
+        using RawAudioBuffer buffer = CreateBuffer(AudioSampleFormat.Float32, ChannelLayout.Stereo, 2, 1, [[0.4f], [-0.4f]]);
+
+        OperationResult applied = filter.Apply(buffer, out RawAudioBuffer output);
+        using (output)
+        {
+            using (Assert.EnterMultipleScope())
+            {
+                Assert.That(applied.IsSuccessful, Is.True, applied.Message);
+                Assert.That(ReadPlanes(output), Is.EqualTo(new[] { new[] { 0.0 }, new[] { 0.0 } }).Within(1e-6));
+            }
+        }
+    }
+
+    [Test]
+    public void ScalesTheMixBeyondTwiceTheLevel()
+    {
+        using RemixAudioFilter filter = Prepare(ChannelLayout.Stereo, 2);
+        filter.Gain = 4.0f;
+        using RawAudioBuffer buffer = CreateBuffer(AudioSampleFormat.Float32, ChannelLayout.Stereo, 2, 1, [[0.4f], [-0.4f]]);
+
+        OperationResult applied = filter.Apply(buffer, out RawAudioBuffer output);
+        using (output)
+        {
+            using (Assert.EnterMultipleScope())
+            {
+                Assert.That(filter.Gain, Is.EqualTo(4.0f));
+                Assert.That(applied.IsSuccessful, Is.True, applied.Message);
+                Assert.That(ReadPlanes(output), Is.EqualTo(new[] { new[] { 1.6 }, new[] { -1.6 } }).Within(1e-6));
+            }
+        }
+    }
+
+    [Test]
+    public void ClampsTheGainToSilence()
+    {
+        using RemixAudioFilter filter = Prepare(ChannelLayout.Stereo, 2);
+        filter.Gain = -1.0f;
+        using RawAudioBuffer buffer = CreateBuffer(AudioSampleFormat.Float32, ChannelLayout.Stereo, 2, 1, [[0.4f], [-0.4f]]);
+
+        OperationResult applied = filter.Apply(buffer, out RawAudioBuffer output);
+        using (output)
+        {
+            using (Assert.EnterMultipleScope())
+            {
+                Assert.That(filter.Gain, Is.EqualTo(0.0f));
+                Assert.That(applied.IsSuccessful, Is.True, applied.Message);
+                Assert.That(ReadPlanes(output), Is.EqualTo(new[] { new[] { 0.0 }, new[] { 0.0 } }).Within(1e-6));
+            }
+        }
+    }
+
+    /// <summary>
+    /// An arrangement the level table does not describe still passes through the gain: the factor needs no coefficients
+    /// of its own, so nothing about an unknown layout can keep it from being applied.
+    /// </summary>
+    [Test]
+    public void ScalesAStreamTheLevelTableDoesNotDescribe()
+    {
+        using RemixAudioFilter filter = Prepare(ChannelLayout.Unknown, 2);
+        filter.Gain = 0.5f;
+        using RawAudioBuffer buffer = CreateBuffer(AudioSampleFormat.Float32, ChannelLayout.Unknown, 2, 1, [[0.4f], [-0.4f]]);
+
+        OperationResult applied = filter.Apply(buffer, out RawAudioBuffer output);
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(applied.IsSuccessful, Is.True, applied.Message);
+            Assert.That(ReadPlanes(output), Is.EqualTo(new[] { new[] { 0.2 }, new[] { -0.2 } }).Within(1e-6));
+        }
+    }
+
+    /// <summary>
     /// A one-channel stream is widened to the two sides the target has, at the level the mono group carries, so that a
     /// balance has somewhere to move the sound to.
     /// </summary>

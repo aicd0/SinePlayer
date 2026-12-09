@@ -813,6 +813,8 @@ internal sealed partial class PlayerSession : IDisposable
     private const int MaximumHue = 180;
     private const int MinimumMixLevel = 0;
     private const int MaximumMixLevel = 200;
+    private const int MinimumMixGain = 0;
+    private const int MaximumMixGain = 200;
     private const int MinimumPan = -100;
     private const int MaximumPan = 100;
 
@@ -888,7 +890,7 @@ internal sealed partial class PlayerSession : IDisposable
         chain.Offset = OffsetOf(settings.Audio.Sync);
         ApplyMixLevels(chain, stream.ChannelLayout, settings.Audio.RemixLevels, RemixLevelSet.Remix);
         ApplyMixLevels(chain, stream.ChannelLayout, settings.Audio.DownmixLevels, RemixLevelSet.Downmix);
-        ApplyMixBalance(chain, settings.Audio.Pan, settings.Audio.InvertLeftAndRight);
+        ApplyMixGainAndBalance(chain, settings.Audio.Gain, settings.Audio.Pan, settings.Audio.InvertLeftAndRight);
     }
 
     private void ApplyMixLevels(IAudioChain chain, ChannelLayout layout, Dictionary<ChannelLayout, Dictionary<string, int>> levels, RemixLevelSet set)
@@ -911,7 +913,7 @@ internal sealed partial class PlayerSession : IDisposable
         target.Remix.SetLevels(set, clamped);
     }
 
-    private void ApplyMixBalance(IAudioChain chain, int pan, bool invertLeftAndRight)
+    private void ApplyMixGainAndBalance(IAudioChain chain, int gain, int pan, bool invertLeftAndRight)
     {
         AudioChainEntry? target = _audioChains.FirstOrDefault(entry => ReferenceEquals(entry.Chain, chain));
         if (target is null)
@@ -919,6 +921,7 @@ internal sealed partial class PlayerSession : IDisposable
             return;
         }
 
+        target.Remix.Gain = Math.Clamp(gain, MinimumMixGain, MaximumMixGain) / 100.0f;
         target.Remix.Pan = Math.Clamp(pan, MinimumPan, MaximumPan) / 100.0f;
         target.Remix.InvertLeftAndRight = invertLeftAndRight;
     }

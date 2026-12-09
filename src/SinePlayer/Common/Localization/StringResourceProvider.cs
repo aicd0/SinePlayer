@@ -168,6 +168,7 @@ public class StringResourceProvider
     public string FunctionMax => GetResourceString("FunctionMax");
     public string FunctionMin => GetResourceString("FunctionMin");
     public string FunctionSum => GetResourceString("FunctionSum");
+    public string Gain => GetResourceString("Gain");
     public string General => GetResourceString("General");
     public string GeneralSettingsDescription => GetResourceString("GeneralSettingsDescription");
     public string Global => GetResourceString("Global");

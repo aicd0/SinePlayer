@@ -18,14 +18,32 @@ public sealed partial class RemixAudioFilter : IAudioFilter
 {
     private const int TargetChannelCount = 2;
 
-    private readonly AtomicCell<MixState> _state = new(new MixState(ChannelLayout.Unknown, 0, ChannelLayout.Unknown, 0, null, null, 0.0f, false, null, null));
-
+    private readonly AtomicCell<MixState> _state = new(new MixState());
     private AudioStreamInfo? _outputFormat;
     private bool _disposed;
 
     public string Name => "Remix";
 
     public AudioStreamInfo? OutputFormat => _outputFormat;
+
+    /// <summary>
+    /// A factor applied to every channel of the mix, at least 0 (silence), with 1 leaving the mix untouched. It is the
+    /// last step, so the channels keep their relative levels and balance whatever it is set to.
+    /// </summary>
+    public float Gain
+    {
+        get => _state.Read().Gain;
+        set
+        {
+            if (Volatile.Read(ref _disposed))
+            {
+                return;
+            }
+
+            float gain = float.IsFinite(value) ? Math.Max(value, 0.0f) : 1.0f;
+            _state.Write(state => state.Gain == gain ? state : BuildMix(state with { Gain = gain }));
+        }
+    }
 
     /// <summary>
     /// How far the sound is moved to one side, from -1 (all the way left) to 1: a negative value moves it left and
@@ -94,7 +112,18 @@ public sealed partial class RemixAudioFilter : IAudioFilter
             {
                 // Nothing is left behind that a later block could be mixed with: the chain has no filter to hand a
                 // block to once the configuration is refused.
-                _state.Write(_ => new MixState(input.ChannelLayout, input.ChannelCount, target.ChannelLayout, target.ChannelCount, current.RemixLevels, current.DownmixLevels, current.Pan, current.InvertLeftAndRight, null, null));
+                _state.Write(_ => new MixState
+                {
+                    Layout = input.ChannelLayout,
+                    ChannelCount = input.ChannelCount,
+                    TargetLayout = target.ChannelLayout,
+                    TargetChannelCount = target.ChannelCount,
+                    RemixLevels = current.RemixLevels,
+                    DownmixLevels = current.DownmixLevels,
+                    Gain = current.Gain,
+                    Pan = current.Pan,
+                    InvertLeftAndRight = current.InvertLeftAndRight,
+                });
                 return OperationResult.Failure($"The {input.ChannelCount} channel layout '{input.ChannelLayout}' has no downmix to {target.ChannelCount} channel(s).");
             }
 
@@ -107,7 +136,18 @@ public sealed partial class RemixAudioFilter : IAudioFilter
             _outputFormat = input.WithLayout(target.ChannelCount, target.ChannelLayout);
         }
 
-        MixState next = new(input.ChannelLayout, input.ChannelCount, target.ChannelLayout, target.ChannelCount, current.RemixLevels, current.DownmixLevels, current.Pan, current.InvertLeftAndRight, null, null);
+        MixState next = new()
+        {
+            Layout = input.ChannelLayout,
+            ChannelCount = input.ChannelCount,
+            TargetLayout = target.ChannelLayout,
+            TargetChannelCount = target.ChannelCount,
+            RemixLevels = current.RemixLevels,
+            DownmixLevels = current.DownmixLevels,
+            Gain = current.Gain,
+            Pan = current.Pan,
+            InvertLeftAndRight = current.InvertLeftAndRight,
+        };
         _state.Write(_ => BuildMix(next));
         return OperationResult.Success();
     }
@@ -251,6 +291,7 @@ public sealed partial class RemixAudioFilter : IAudioFilter
             }
 
             ApplyPan(fold, ChannelLayout.Stereo, state.Pan);
+            ApplyGain(fold, state.Gain);
             return state with { Matrix = fold, Gains = null };
         }
 
@@ -267,6 +308,7 @@ public sealed partial class RemixAudioFilter : IAudioFilter
             }
 
             ApplyPan(upmix, state.TargetLayout, state.Pan);
+            ApplyGain(upmix, state.Gain);
             return state with { Matrix = upmix, Gains = null };
         }
 
@@ -275,14 +317,41 @@ public sealed partial class RemixAudioFilter : IAudioFilter
         {
             for (int channel = 0; channel < trimmed.Length; channel++)
             {
-                trimmed[channel] *= sideGains?[channel] ?? 1.0f;
+                trimmed[channel] *= (sideGains?[channel] ?? 1.0f) * state.Gain;
             }
 
             return state with { Matrix = null, Gains = trimmed };
         }
 
         // A balance needs no levels of its own: an arrangement the table does not describe is still panned.
+        if (state.Gain != 1.0f)
+        {
+            float[] gains = new float[state.ChannelCount];
+            for (int channel = 0; channel < gains.Length; channel++)
+            {
+                gains[channel] = (sideGains?[channel] ?? 1.0f) * state.Gain;
+            }
+
+            return state with { Matrix = null, Gains = gains };
+        }
+
         return state with { Matrix = null, Gains = sideGains };
+    }
+
+    private static void ApplyGain(FoldMatrix matrix, float gain)
+    {
+        if (gain == 1.0f)
+        {
+            return;
+        }
+
+        foreach (float[] row in matrix.Rows)
+        {
+            for (int input = 0; input < row.Length; input++)
+            {
+                row[input] *= gain;
+            }
+        }
     }
 
     /// <summary>
@@ -483,15 +552,18 @@ public sealed partial class RemixAudioFilter : IAudioFilter
         }
     }
 
-    private sealed record MixState(
-        ChannelLayout Layout,
-        int ChannelCount,
-        ChannelLayout TargetLayout,
-        int TargetChannelCount,
-        IReadOnlyDictionary<string, float>? RemixLevels,
-        IReadOnlyDictionary<string, float>? DownmixLevels,
-        float Pan,
-        bool InvertLeftAndRight,
-        FoldMatrix? Matrix,
-        float[]? Gains);
+    private sealed record MixState
+    {
+        public ChannelLayout Layout { get; init; }
+        public int ChannelCount { get; init; }
+        public ChannelLayout TargetLayout { get; init; }
+        public int TargetChannelCount { get; init; }
+        public IReadOnlyDictionary<string, float>? RemixLevels { get; init; }
+        public IReadOnlyDictionary<string, float>? DownmixLevels { get; init; }
+        public float Gain { get; init; } = 1.0f;
+        public float Pan { get; init; }
+        public bool InvertLeftAndRight { get; init; }
+        public FoldMatrix? Matrix { get; init; }
+        public float[]? Gains { get; init; }
+    }
 }
