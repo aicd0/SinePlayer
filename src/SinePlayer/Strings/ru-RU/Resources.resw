@@ -617,6 +617,9 @@ $files</value>
   <data name="FunctionSum" xml:space="preserve">
     <value>Сумма</value>
   </data>
+  <data name="Gain" xml:space="preserve">
+    <value>Усиление</value>
+  </data>
   <data name="General" xml:space="preserve">
     <value>Общие</value>
   </data>

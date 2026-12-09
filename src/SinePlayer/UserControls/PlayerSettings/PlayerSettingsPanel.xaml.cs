@@ -836,6 +836,7 @@ internal sealed partial class PlayerSettingsPanel : BaseUserControl
                 ViewModel.MixInvertLeftAndRightLabel = GetLabel(StringResource.MixInvertLeftAndRight, inverseModified);
 
                 bool modified = _mixSliders.Exists(entry => entry.Slider.Value != entry.Slider.RestoreValue)
+                    || MixGainSlider.Value != MixGainSlider.RestoreValue
                     || MixPanSlider.Value != MixPanSlider.RestoreValue
                     || inverseModified;
                 tabModified = tabModified || modified;
@@ -1587,6 +1588,20 @@ internal sealed partial class PlayerSettingsPanel : BaseUserControl
         }
     }
 
+    private void MixGainSlider_ValueChanged(object? sender, EventArgs e)
+    {
+        if (_updatingUI)
+        {
+            return;
+        }
+
+        int value = (int)Math.Round(MixGainSlider.Value);
+        if (_mediaSettings.Audio.Gain != value)
+        {
+            ApplyAudio(settings => settings.Gain = value);
+        }
+    }
+
     private void MixPanSlider_ValueChanged(object? sender, EventArgs e)
     {
         if (_updatingUI)
@@ -1677,6 +1692,13 @@ internal sealed partial class PlayerSettingsPanel : BaseUserControl
             {
                 entry.Slider.Value = level;
             }
+        }
+
+        MixGainSlider.RestoreValue = preset.Gain;
+        MixGainSlider.ResetValue = _defaultSettings.Audio.Gain;
+        if (Math.Abs(MixGainSlider.Value - settings.Gain) > 0.5)
+        {
+            MixGainSlider.Value = settings.Gain;
         }
 
         MixPanSlider.RestoreValue = preset.Pan;
