@@ -989,7 +989,10 @@ internal sealed partial class PlayerSession : IDisposable
         SaveProgress();
 
         MediaModel? media = CurrentMedia;
-        if (media is not null && _openedItemId == Playback.CurrentItem?.Id && Sources.Any(source => source.Locator.Value == media.Location))
+        if (args.Reason != PlaybackStateChangeReason.Refresh &&
+            media is not null &&
+            _openedItemId == Playback.CurrentItem?.Id &&
+            Sources.Any(source => source.Locator.Value == media.Location))
         {
             return;
         }
