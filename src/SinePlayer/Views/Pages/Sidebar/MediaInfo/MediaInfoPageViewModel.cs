@@ -10,7 +10,6 @@ using System.Threading.Tasks;
 
 using SinePlayer.Common.Actions;
 using SinePlayer.Common.Localization;
-using SinePlayer.Core.Common.AppEnvironment;
 using SinePlayer.Core.Common.Lifecycle;
 using SinePlayer.Core.Common.Threading;
 using SinePlayer.Core.Common.Utils;
@@ -397,7 +396,9 @@ internal partial class MediaInfoPageViewModel : INotifyPropertyChanged
         }
 
         ReleaseDateText = media.ReleaseDate is { } releaseDate ?
-            releaseDate.ToString("d", EnvironmentProvider.Instance.GetCurrentAppLanguageInfo()) :
+            ReleaseDateFormatEnumExt.Format(
+                releaseDate,
+                ReleaseDateFormatEnumExt.StringToReleaseDateFormat(media.GetExt(MediaExt.RELEASE_DATE_FORMAT))) :
             string.Empty;
 
         MediaDescriptionLiveData.Emit(media.Description);
