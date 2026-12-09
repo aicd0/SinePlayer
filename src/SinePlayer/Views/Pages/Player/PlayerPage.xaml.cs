@@ -59,9 +59,6 @@ internal sealed partial class PlayerPage : BasePage
     private const double DefaultFontSize = 32.0;
     private const double MaximumPan = 2000.0;
 
-    // Can only be accessed on UI thread
-    public static IReadOnlyList<Tuple<int, string>> ActiveTabs { get; private set; } = [];
-
     private readonly PlayerPageViewModel ViewModel = new();
 
     private PlayerNavigationBar? _navigationBar = null;
@@ -90,7 +87,7 @@ internal sealed partial class PlayerPage : BasePage
     protected override void OnStart(PageBundle bundle)
     {
         base.OnStart(bundle);
-        AddToActiveTabs();
+        ActiveTabTrackers.Player.Add(WindowId, GetMainPageAbility().TabId);
 
         InitializeNavigationBar();
         InitializeTransportBar();
@@ -145,7 +142,7 @@ internal sealed partial class PlayerPage : BasePage
     protected override void OnResume()
     {
         base.OnResume();
-        AddToActiveTabs();
+        ActiveTabTrackers.Player.Add(WindowId, GetMainPageAbility().TabId);
         DisplayBrightnessController.Shared.EnsureResolved();
         UpdateOverlayStateByMouse();
         UpdatePageState();
@@ -171,7 +168,7 @@ internal sealed partial class PlayerPage : BasePage
         _navigationBar = null;
         GetMainPageAbility().SetCustomCenteredNavigationBar(null);
         ReleaseHiddenCursor();
-        RemoveFromActiveTabs();
+        ActiveTabTrackers.Player.Remove(WindowId, GetMainPageAbility().TabId);
     }
 
     private void InitializeNavigationBar()
@@ -2047,57 +2044,6 @@ internal sealed partial class PlayerPage : BasePage
     private static long GetTick()
     {
         return Environment.TickCount;
-    }
-
-    private void AddToActiveTabs()
-    {
-        if (!IsStarted)
-        {
-            return;
-        }
-
-        int windowId = WindowId;
-        string tabId = GetMainPageAbility().TabId;
-
-        if (ActiveTabs.Count > 0)
-        {
-            Tuple<int, string> tab = ActiveTabs[ActiveTabs.Count - 1];
-            if (tab.Item1 == windowId && tab.Item2 == tabId)
-            {
-                return;
-            }
-        }
-
-        List<Tuple<int, string>> copy = [.. ActiveTabs];
-        for (int i = copy.Count - 1; i >= 0; i--)
-        {
-            Tuple<int, string> tab = copy[i];
-            if (tab.Item1 == windowId && tab.Item2 == tabId)
-            {
-                copy.RemoveAt(i);
-            }
-        }
-
-        copy.Add(new(windowId, tabId));
-        ActiveTabs = copy;
-    }
-
-    private void RemoveFromActiveTabs()
-    {
-        int windowId = WindowId;
-        string tabId = GetMainPageAbility().TabId;
-
-        List<Tuple<int, string>> copy = [.. ActiveTabs];
-        for (int i = copy.Count - 1; i >= 0; i--)
-        {
-            Tuple<int, string> tab = copy[i];
-            if (tab.Item1 == windowId && tab.Item2 == tabId)
-            {
-                copy.RemoveAt(i);
-            }
-        }
-
-        ActiveTabs = copy;
     }
 
     #endregion

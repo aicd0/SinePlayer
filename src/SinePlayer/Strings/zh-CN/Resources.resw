@@ -891,6 +891,9 @@ $files</value>
   <data name="Open" xml:space="preserve">
     <value>打开</value>
   </data>
+  <data name="OpenCollectionDefaultBehavior" xml:space="preserve">
+    <value>打开合集时的默认行为</value>
+  </data>
   <data name="OpenFile" xml:space="preserve">
     <value>打开文件</value>
   </data>
@@ -903,14 +906,14 @@ $files</value>
   <data name="OpenInCurrentTab" xml:space="preserve">
     <value>在当前标签页中打开</value>
   </data>
-  <data name="OpenInLastActivePlayerTab" xml:space="preserve">
-    <value>在上次活动的播放器标签页中打开</value>
+  <data name="OpenInLastActiveTab" xml:space="preserve">
+    <value>在上次活动的标签页中打开</value>
   </data>
   <data name="OpenInNewTab" xml:space="preserve">
     <value>在新标签页中打开</value>
   </data>
-  <data name="OpenItemDefaultBehavior" xml:space="preserve">
-    <value>打开项目时的默认行为</value>
+  <data name="OpenMediaDefaultBehavior" xml:space="preserve">
+    <value>打开媒体时的默认行为</value>
   </data>
   <data name="OpenMetadataFolder" xml:space="preserve">
     <value>打开元数据文件夹</value>

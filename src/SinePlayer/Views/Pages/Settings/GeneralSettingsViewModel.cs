@@ -52,25 +52,47 @@ internal partial class GeneralSettingsViewModel : INotifyPropertyChanged
         }
     }
 
-    private List<TapMediaBehaviorEntry> _openItemDefaultBaheviors = [];
-    public List<TapMediaBehaviorEntry> OpenItemDefaultBaheviors
+    private List<OpenItemBehaviorEntry> _openMediaDefaultBehaviors = [];
+    public List<OpenItemBehaviorEntry> OpenMediaDefaultBehaviors
     {
-        get => _openItemDefaultBaheviors;
+        get => _openMediaDefaultBehaviors;
         set
         {
-            _openItemDefaultBaheviors = value;
-            PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(OpenItemDefaultBaheviors)));
+            _openMediaDefaultBehaviors = value;
+            PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(OpenMediaDefaultBehaviors)));
         }
     }
 
-    private int _openItemDefaultBaheviorIndex = 0;
-    public int OpenItemDefaultBaheviorIndex
+    private int _openMediaDefaultBehaviorIndex = 0;
+    public int OpenMediaDefaultBehaviorIndex
     {
-        get => _openItemDefaultBaheviorIndex;
+        get => _openMediaDefaultBehaviorIndex;
         set
         {
-            _openItemDefaultBaheviorIndex = value;
-            PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(OpenItemDefaultBaheviorIndex)));
+            _openMediaDefaultBehaviorIndex = value;
+            PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(OpenMediaDefaultBehaviorIndex)));
+        }
+    }
+
+    private List<OpenItemBehaviorEntry> _openCollectionDefaultBehaviors = [];
+    public List<OpenItemBehaviorEntry> OpenCollectionDefaultBehaviors
+    {
+        get => _openCollectionDefaultBehaviors;
+        set
+        {
+            _openCollectionDefaultBehaviors = value;
+            PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(OpenCollectionDefaultBehaviors)));
+        }
+    }
+
+    private int _openCollectionDefaultBehaviorIndex = 0;
+    public int OpenCollectionDefaultBehaviorIndex
+    {
+        get => _openCollectionDefaultBehaviorIndex;
+        set
+        {
+            _openCollectionDefaultBehaviorIndex = value;
+            PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(OpenCollectionDefaultBehaviorIndex)));
         }
     }
 
@@ -127,7 +149,7 @@ internal partial class GeneralSettingsViewModel : INotifyPropertyChanged
     private void Update()
     {
         UpdateCloseLastTabBehavior();
-        UpdateOpenItemDefaultBahevior();
+        UpdateOpenItemBehaviors();
         RestoreWindowState = AppSettingsModel.RestoreWindowState;
         ImageMemoryCacheCapacity = (int)(AppSettingsModel.ImageMemoryCacheCapacity / MEGABYTE);
         CoroutineUtils.Run(UpdateHistory);
@@ -173,31 +195,30 @@ internal partial class GeneralSettingsViewModel : INotifyPropertyChanged
         CloseLastTabBehaviorIndex = selectedIndex;
     }
 
-    private void UpdateOpenItemDefaultBahevior()
+    private void UpdateOpenItemBehaviors()
     {
-        AppSettingsModel.OpenItemBehaviorEnum behavior = AppSettingsModel.OpenItemDefaultBehavior;
-        List<TapMediaBehaviorEntry> entries = [
+        List<OpenItemBehaviorEntry> entries = [
             new(AppSettingsModel.OpenItemBehaviorEnum.OpenInCurrentTab),
             new(AppSettingsModel.OpenItemBehaviorEnum.OpenInNewTab),
-            new(AppSettingsModel.OpenItemBehaviorEnum.OpenInLastActivePlayerTab),
+            new(AppSettingsModel.OpenItemBehaviorEnum.OpenInLastActiveTab),
         ];
-        int selectedIndex = -1;
-        for (int i = 0; i < entries.Count; i++)
+        OpenMediaDefaultBehaviors = entries;
+        OpenMediaDefaultBehaviorIndex = GetOpenItemBehaviorIndex(entries, AppSettingsModel.OpenMediaDefaultBehavior);
+        OpenCollectionDefaultBehaviors = entries;
+        OpenCollectionDefaultBehaviorIndex = GetOpenItemBehaviorIndex(entries, AppSettingsModel.OpenCollectionDefaultBehavior);
+
+        static int GetOpenItemBehaviorIndex(List<OpenItemBehaviorEntry> entries, AppSettingsModel.OpenItemBehaviorEnum behavior)
         {
-            if (behavior == entries[i].Behavior)
+            for (int i = 0; i < entries.Count; i++)
             {
-                selectedIndex = i;
-                break;
+                if (behavior == entries[i].Behavior)
+                {
+                    return i;
+                }
             }
-        }
 
-        if (selectedIndex < 0)
-        {
-            selectedIndex = 0;
+            return 0;
         }
-
-        OpenItemDefaultBaheviors = entries;
-        OpenItemDefaultBaheviorIndex = selectedIndex;
     }
 
     private async Task UpdateHistory()
@@ -231,7 +252,7 @@ internal partial class GeneralSettingsViewModel : INotifyPropertyChanged
         }
     }
 
-    public class TapMediaBehaviorEntry(AppSettingsModel.OpenItemBehaviorEnum behavior)
+    public class OpenItemBehaviorEntry(AppSettingsModel.OpenItemBehaviorEnum behavior)
     {
         public AppSettingsModel.OpenItemBehaviorEnum Behavior => behavior;
 
@@ -243,7 +264,7 @@ internal partial class GeneralSettingsViewModel : INotifyPropertyChanged
                 {
                     AppSettingsModel.OpenItemBehaviorEnum.OpenInCurrentTab => StringResourceProvider.Instance.OpenInCurrentTab,
                     AppSettingsModel.OpenItemBehaviorEnum.OpenInNewTab => StringResourceProvider.Instance.OpenInNewTab,
-                    AppSettingsModel.OpenItemBehaviorEnum.OpenInLastActivePlayerTab => StringResourceProvider.Instance.OpenInLastActivePlayerTab,
+                    AppSettingsModel.OpenItemBehaviorEnum.OpenInLastActiveTab => StringResourceProvider.Instance.OpenInLastActiveTab,
                     _ => throw new InvalidEnumArgumentException(nameof(Behavior)),
                 };
             }

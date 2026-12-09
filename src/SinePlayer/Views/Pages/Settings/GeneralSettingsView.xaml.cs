@@ -43,19 +43,35 @@ internal sealed partial class GeneralSettingsView : BaseUserControl
         }
     }
 
-    private void OpenItemDefaultBehaviorComboBox_SelectionChanged(object sender, SelectionChangedEventArgs e)
+    private void OpenMediaDefaultBehaviorComboBox_SelectionChanged(object sender, SelectionChangedEventArgs e)
     {
         int index = ((ComboBox)sender).SelectedIndex;
-        List<GeneralSettingsViewModel.TapMediaBehaviorEntry> behaviors = ViewModel.OpenItemDefaultBaheviors;
+        List<GeneralSettingsViewModel.OpenItemBehaviorEntry> behaviors = ViewModel.OpenMediaDefaultBehaviors;
         if (index < 0 || index >= behaviors.Count)
         {
             return;
         }
 
         AppSettingsModel.OpenItemBehaviorEnum behavior = behaviors[index].Behavior;
-        if (AppSettingsModel.OpenItemDefaultBehavior != behavior)
+        if (AppSettingsModel.OpenMediaDefaultBehavior != behavior)
         {
-            AppSettingsModel.OpenItemDefaultBehavior = behavior;
+            AppSettingsModel.OpenMediaDefaultBehavior = behavior;
+        }
+    }
+
+    private void OpenCollectionDefaultBehaviorComboBox_SelectionChanged(object sender, SelectionChangedEventArgs e)
+    {
+        int index = ((ComboBox)sender).SelectedIndex;
+        List<GeneralSettingsViewModel.OpenItemBehaviorEntry> behaviors = ViewModel.OpenCollectionDefaultBehaviors;
+        if (index < 0 || index >= behaviors.Count)
+        {
+            return;
+        }
+
+        AppSettingsModel.OpenItemBehaviorEnum behavior = behaviors[index].Behavior;
+        if (AppSettingsModel.OpenCollectionDefaultBehavior != behavior)
+        {
+            AppSettingsModel.OpenCollectionDefaultBehavior = behavior;
         }
     }
 

@@ -2,10 +2,10 @@
 // Licensed under the GNU General Public License v3.0 or later.
 
 using System;
-using System.Collections.Generic;
 
 using SinePlayer.Common.Actions;
 using SinePlayer.Common.Actions.Providers;
+using SinePlayer.Common.Misc;
 using SinePlayer.Common.Playback.Core;
 using SinePlayer.Core.Common.DebugTools;
 using SinePlayer.Data.Models.Media;
@@ -13,7 +13,6 @@ using SinePlayer.Data.Models.Misc;
 using SinePlayer.Data.Models.Playback;
 using SinePlayer.Helpers.Navigation;
 using SinePlayer.Views.AppWindows.Main;
-using SinePlayer.Views.Pages.Player;
 
 namespace SinePlayer.Helpers.Misc;
 
@@ -51,7 +50,7 @@ internal static class OpenMediaHelper
 
     public static void OpenMedia(ActionHandler actionHandler, Route route)
     {
-        OpenTarget target = ResolveTarget();
+        OpenTarget target = ResolveTarget(route);
 
         ActionModel.Builder builder = ActionModel.Builder.Create(OpenTabProvider.NAME)
             .AddParameter(OpenTabProvider.PARAM_URL, route.Url);
@@ -71,29 +70,35 @@ internal static class OpenMediaHelper
 
     public static MainWindow OpenMedia(MainWindow window, Route route)
     {
-        OpenTarget target = ResolveTarget();
+        OpenTarget target = ResolveTarget(route);
         MainWindow targetWindow = target.WindowId is int windowId && App.Instance.WindowManager.GetWindow(windowId) is MainWindow other ? other : window;
         targetWindow.OpenTab(route.Url, OpenTabProvider.ResolveTabId(targetWindow, target.TabId), string.Empty);
         return targetWindow;
     }
 
-    private static OpenTarget ResolveTarget()
+    private static OpenTarget ResolveTarget(Route route)
     {
-        switch (AppSettingsModel.OpenItemDefaultBehavior)
+        bool isCollection = route.Host == RouterConstants.HOST_COLLECTION;
+        AppSettingsModel.OpenItemBehaviorEnum behavior = isCollection
+            ? AppSettingsModel.OpenCollectionDefaultBehavior
+            : AppSettingsModel.OpenMediaDefaultBehavior;
+        switch (behavior)
         {
             case AppSettingsModel.OpenItemBehaviorEnum.OpenInCurrentTab:
                 return new(null, null);
             case AppSettingsModel.OpenItemBehaviorEnum.OpenInNewTab:
                 return new(null, OpenTabProvider.TAB_ID_NEW);
-            case AppSettingsModel.OpenItemBehaviorEnum.OpenInLastActivePlayerTab:
+            case AppSettingsModel.OpenItemBehaviorEnum.OpenInLastActiveTab:
                 {
-                    IReadOnlyList<Tuple<int, string>> activePlayerTabs = PlayerPage.ActiveTabs;
-                    return activePlayerTabs.Count == 0
+                    Tuple<int, string>? lastActiveTab = isCollection
+                        ? ActiveTabTrackers.Collection.Last
+                        : ActiveTabTrackers.Player.Last;
+                    return lastActiveTab is null
                         ? new(null, OpenTabProvider.TAB_ID_NEW)
-                        : new(activePlayerTabs[activePlayerTabs.Count - 1].Item1, activePlayerTabs[activePlayerTabs.Count - 1].Item2);
+                        : new(lastActiveTab.Item1, lastActiveTab.Item2);
                 }
             default:
-                Logger.F(TAG, $"Unknown enum value {AppSettingsModel.OpenItemDefaultBehavior}");
+                Logger.F(TAG, $"Unknown enum value {behavior}");
                 return new(null, null);
         }
     }

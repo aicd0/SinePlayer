@@ -891,6 +891,9 @@ $files</value>
   <data name="Open" xml:space="preserve">
     <value>열기</value>
   </data>
+  <data name="OpenCollectionDefaultBehavior" xml:space="preserve">
+    <value>컬렉션을 열 때의 기본 동작</value>
+  </data>
   <data name="OpenFile" xml:space="preserve">
     <value>파일 열기</value>
   </data>
@@ -903,14 +906,14 @@ $files</value>
   <data name="OpenInCurrentTab" xml:space="preserve">
     <value>현재 탭에서 열기</value>
   </data>
-  <data name="OpenInLastActivePlayerTab" xml:space="preserve">
-    <value>마지막으로 활성화된 플레이어 탭에서 열기</value>
+  <data name="OpenInLastActiveTab" xml:space="preserve">
+    <value>마지막으로 활성화된 탭에서 열기</value>
   </data>
   <data name="OpenInNewTab" xml:space="preserve">
     <value>새 탭에서 열기</value>
   </data>
-  <data name="OpenItemDefaultBehavior" xml:space="preserve">
-    <value>항목을 열 때의 기본 동작</value>
+  <data name="OpenMediaDefaultBehavior" xml:space="preserve">
+    <value>미디어를 열 때의 기본 동작</value>
   </data>
   <data name="OpenMetadataFolder" xml:space="preserve">
     <value>메타데이터 폴더 열기</value>
