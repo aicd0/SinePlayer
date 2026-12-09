@@ -46,9 +46,12 @@ internal static class FFmpegInterop
         return GetPixelFormatName(format) switch
         {
             "yuv420p" => PixelFormat.Yuv420P,
+            "yuvj420p" => PixelFormat.Yuv420P,
             "yuv420p10le" => PixelFormat.Yuv420P10,
             "yuv422p" => PixelFormat.Yuv422P,
+            "yuvj422p" => PixelFormat.Yuv422P,
             "yuv444p" => PixelFormat.Yuv444P,
+            "yuvj444p" => PixelFormat.Yuv444P,
             "nv12" => PixelFormat.Nv12,
             "p010le" => PixelFormat.P010,
             "p016le" => PixelFormat.P016,
