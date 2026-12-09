@@ -451,6 +451,9 @@ internal sealed partial class MainPage : BasePage
             case KeyboardShortcutActions.OpenDevTools:
                 ViewModel.OpenDevTools();
                 return true;
+            case KeyboardShortcutActions.Refresh:
+                GetCurrentTabAbility()?.SendRefreshEvent();
+                return true;
             case KeyboardShortcutActions.ToggleFullscreen:
                 IMainWindowAbility mainWindowAbility = GetMainWindowAbility();
                 if (mainWindowAbility.IsFullscreen)

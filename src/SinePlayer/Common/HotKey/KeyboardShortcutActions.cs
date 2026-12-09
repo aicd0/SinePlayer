@@ -32,6 +32,7 @@ internal static class KeyboardShortcutActions
     public const string PanVideoRight = "PanVideoRight";
     public const string PanVideoUp = "PanVideoUp";
     public const string PlayPause = "PlayPause";
+    public const string Refresh = "Refresh";
     public const string SeekBackward = "SeekBackward";
     public const string SeekForward = "SeekForward";
     public const string SyncAudioBackward = "SyncAudioBackward";
@@ -61,6 +62,7 @@ internal static class KeyboardShortcutActions
         new() { Id = OpenNextItem, Name = StringResourceProvider.Instance.OpenNextItem, Scope = PlayerScope },
         new() { Id = OpenPreviousItem, Name = StringResourceProvider.Instance.OpenPreviousItem, Scope = PlayerScope },
         new() { Id = PlayPause, Name = StringResourceProvider.Instance.PlayPause, Scope = PlayerScope },
+        new() { Id = Refresh, Name = StringResourceProvider.Instance.Refresh },
         new() { Id = SeekBackward, Name = StringResourceProvider.Instance.SeekBackward, Scope = PlayerScope },
         new() { Id = SeekForward, Name = StringResourceProvider.Instance.SeekForward, Scope = PlayerScope },
         new() { Id = ToggleFullscreen, Name = StringResourceProvider.Instance.ToggleFullscreen },
@@ -97,6 +99,7 @@ internal static class KeyboardShortcutActions
         CreateShortcut(OpenNextItem, VirtualKey.Down, VirtualKeyModifiers.Control),
         CreateShortcut(OpenPreviousItem, VirtualKey.Up, VirtualKeyModifiers.Control),
         CreateShortcut(PlayPause, VirtualKey.Space),
+        CreateShortcut(Refresh, VirtualKey.F5),
         CreateShortcut(SeekBackward, VirtualKey.Left),
         CreateShortcut(SeekForward, VirtualKey.Right),
         CreateShortcut(ToggleFullscreen, VirtualKey.Enter),
