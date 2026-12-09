@@ -276,6 +276,8 @@ internal sealed partial class PlayerPage : BasePage
             UpdateOverlayStateByMouse();
         });
 
+        GetMainPageAbility().RegisterRefreshHandler(this, ViewModel.Playback.Refresh);
+
         GetMainPageAbility().RegisterOverlayVisibilityChangedHandler(this, visible =>
         {
             if (visible)
