@@ -607,7 +607,7 @@ internal sealed partial class MediaModel : IEquatable<MediaModel>, SDK.Plugins.M
             ids.Add(mediaId);
         }
 
-        static bool IsUnavailableLocation(string location, IReadOnlySet<string> noAccessLocations)
+        static bool IsUnavailableLocation(string location, IReadOnlySet<string> skippedLocations)
         {
             string? root = Path.GetPathRoot(location);
             if (string.IsNullOrEmpty(root) || !Directory.Exists(root))
@@ -615,9 +615,9 @@ internal sealed partial class MediaModel : IEquatable<MediaModel>, SDK.Plugins.M
                 return true;
             }
 
-            foreach (string noAccessLocation in noAccessLocations)
+            foreach (string skippedLocation in skippedLocations)
             {
-                if (StringUtils.FolderContain(noAccessLocation, location))
+                if (StringUtils.FolderContain(skippedLocation, location))
                 {
                     return true;
                 }
@@ -658,58 +658,21 @@ internal sealed partial class MediaModel : IEquatable<MediaModel>, SDK.Plugins.M
         });
 
         // Scan mediaItems
-        Dictionary<string, MediaType> pendingLocations = new(StringComparer.OrdinalIgnoreCase);
+        List<UpdateItemInfo> updateQueue = [];
         HashSet<string> pendingPromotions = new(StringComparer.OrdinalIgnoreCase);
         HashSet<string> newLocations = new(StringComparer.OrdinalIgnoreCase);
-        HashSet<string> noAccessLocations = new(StringComparer.OrdinalIgnoreCase);
+        HashSet<string> skippedLocations = new(StringComparer.OrdinalIgnoreCase);
 
         async Task FlushPendingLocations()
         {
-            List<UpdateItemInfo> updateQueue = [];
-            foreach (KeyValuePair<string, MediaType> pair in pendingLocations)
-            {
-                string location = pair.Key;
-                MediaType type = pair.Value;
-
-                if (!newLocations.Add(location))
-                {
-                    continue;
-                }
-
-                if (libraryLocations.Contains(location))
-                {
-                    continue;
-                }
-
-                if (externalLocations.Contains(location))
-                {
-                    if (!MediaImportExclusionModel.Instance.Contains(location))
-                    {
-                        pendingPromotions.Add(location);
-                    }
-
-                    continue;
-                }
-
-                if (MediaImportExclusionModel.Instance.Contains(location))
-                {
-                    continue;
-                }
-
-                updateQueue.Add(new UpdateItemInfo
-                {
-                    Location = location,
-                    ItemType = type,
-                });
-            }
-
-            pendingLocations.Clear();
-
             if (updateQueue.Count > 0)
             {
+                List<UpdateItemInfo> batch = updateQueue;
+                updateQueue = [];
+
                 await TransactionBlock(() =>
                 {
-                    foreach (UpdateItemInfo info in updateQueue)
+                    foreach (UpdateItemInfo info in batch)
                     {
                         var media = MediaHandle.InsertNoLock(info.ItemType, info.Location, isExternal: false);
                         if (media is not null)
@@ -742,7 +705,9 @@ internal sealed partial class MediaModel : IEquatable<MediaModel>, SDK.Plugins.M
                 continue;
             }
 
-            foreach (MediaScanner.ItemInfo itemInfo in MediaScanner.Search(folderPath))
+            IEnumerable<MediaScanner.ItemInfo> items = MediaScanner.Search(folderPath,
+                p => !MediaImportExclusionModel.Instance.Contains(p));
+            foreach (MediaScanner.ItemInfo itemInfo in items)
             {
                 if (_isLibraryScanPending)
                 {
@@ -755,8 +720,8 @@ internal sealed partial class MediaModel : IEquatable<MediaModel>, SDK.Plugins.M
                         continue;
                     case MediaScanner.ItemType.File:
                         break;
-                    case MediaScanner.ItemType.NoAccessLocation:
-                        noAccessLocations.Add(itemInfo.Path);
+                    case MediaScanner.ItemType.SkippedLocation:
+                        skippedLocations.Add(itemInfo.Path);
                         continue;
                     default:
                         Logger.F(TAG, $"Unknown item type '{itemInfo.Type}' for path '{itemInfo.Path}'");
@@ -765,14 +730,47 @@ internal sealed partial class MediaModel : IEquatable<MediaModel>, SDK.Plugins.M
 
                 string filename = StringUtils.ItemNameFromPath(itemInfo.Path);
                 string extension = StringUtils.ExtensionFromFilename(filename).ToLowerInvariant();
+                MediaType type;
                 if (AppInfoProvider.IsSupportedVideoExtension(extension))
                 {
-                    pendingLocations[itemInfo.Path] = MediaType.Video;
+                    type = MediaType.Video;
                 }
                 else if (AppInfoProvider.IsSupportedAudioExtension(extension))
                 {
-                    pendingLocations[itemInfo.Path] = MediaType.Audio;
+                    type = MediaType.Audio;
                 }
+                else
+                {
+                    continue;
+                }
+
+                if (!newLocations.Add(itemInfo.Path))
+                {
+                    continue;
+                }
+
+                if (libraryLocations.Contains(itemInfo.Path))
+                {
+                    continue;
+                }
+
+                if (MediaImportExclusionModel.Instance.Contains(itemInfo.Path))
+                {
+                    skippedLocations.Add(itemInfo.Path);
+                    continue;
+                }
+
+                if (externalLocations.Contains(itemInfo.Path))
+                {
+                    pendingPromotions.Add(itemInfo.Path);
+                    continue;
+                }
+
+                updateQueue.Add(new UpdateItemInfo
+                {
+                    Location = itemInfo.Path,
+                    ItemType = type,
+                });
 
                 if (watch.LapSpan().TotalSeconds > 2)
                 {
@@ -827,7 +825,7 @@ internal sealed partial class MediaModel : IEquatable<MediaModel>, SDK.Plugins.M
             locationRemoved.AddRange(externalLocations.Where(x => !File.Exists(x)));
             for (int i = locationRemoved.Count - 1; i >= 0; i--)
             {
-                if (IsUnavailableLocation(locationRemoved[i], noAccessLocations))
+                if (IsUnavailableLocation(locationRemoved[i], skippedLocations))
                 {
                     locationRemoved.RemoveAt(i);
                 }

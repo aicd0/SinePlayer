@@ -16,32 +16,35 @@ namespace SinePlayer.Data.Models.Media;
 
 internal static class MediaScanner
 {
-    public static IEnumerable<ItemInfo> Search(string path, int maxDepth = -1)
+    public static IEnumerable<ItemInfo> Search(string path, Func<string, bool>? canDescend = null)
     {
         List<PathInfo> paths = [new PathInfo(path)];
         List<PathInfo> nextPaths = [];
-        int depth = 0;
         while (paths.Count > 0)
         {
             foreach (PathInfo pathInfo in paths)
             {
                 foreach (ItemInfo item in pathInfo.Ctx.Search())
                 {
-                    yield return item;
-
                     if (item.Type == ItemType.Folder)
                     {
+                        if (canDescend is not null && !canDescend(item.Path))
+                        {
+                            yield return new ItemInfo
+                            {
+                                Type = ItemType.SkippedLocation,
+                                Path = item.Path,
+                            };
+                            continue;
+                        }
+
                         nextPaths.Add(new PathInfo(item.Path));
                     }
+
+                    yield return item;
                 }
             }
 
-            if (maxDepth >= 0 && depth >= maxDepth)
-            {
-                break;
-            }
-
-            depth++;
             (paths, nextPaths) = (nextPaths, paths);
             nextPaths.Clear();
         }
@@ -125,7 +128,7 @@ internal static class MediaScanner
                 // TODO: Differentiate between non-existing folder and no-access folder
                 yield return new ItemInfo
                 {
-                    Type = ItemType.NoAccessLocation,
+                    Type = ItemType.SkippedLocation,
                     Path = path,
                 };
 
@@ -195,7 +198,7 @@ internal static class MediaScanner
     {
         Folder,
         File,
-        NoAccessLocation,
+        SkippedLocation,
     }
 
     public struct ItemInfo
