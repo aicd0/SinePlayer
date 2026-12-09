@@ -891,6 +891,9 @@ Al hacer clic en "Continuar", confirmas que entiendes los riesgos y deseas conti
   <data name="Open" xml:space="preserve">
     <value>Abrir</value>
   </data>
+  <data name="OpenCollectionDefaultBehavior" xml:space="preserve">
+    <value>Comportamiento predeterminado al abrir una colección</value>
+  </data>
   <data name="OpenFile" xml:space="preserve">
     <value>Abrir archivo</value>
   </data>
@@ -903,14 +906,14 @@ Al hacer clic en "Continuar", confirmas que entiendes los riesgos y deseas conti
   <data name="OpenInCurrentTab" xml:space="preserve">
     <value>Abrir en la pestaña actual</value>
   </data>
-  <data name="OpenInLastActivePlayerTab" xml:space="preserve">
-    <value>Abrir en la última pestaña activa del reproductor</value>
+  <data name="OpenInLastActiveTab" xml:space="preserve">
+    <value>Abrir en la última pestaña activa</value>
   </data>
   <data name="OpenInNewTab" xml:space="preserve">
     <value>Abrir en nueva pestaña</value>
   </data>
-  <data name="OpenItemDefaultBehavior" xml:space="preserve">
-    <value>Comportamiento predeterminado al abrir un elemento</value>
+  <data name="OpenMediaDefaultBehavior" xml:space="preserve">
+    <value>Comportamiento predeterminado al abrir contenido multimedia</value>
   </data>
   <data name="OpenMetadataFolder" xml:space="preserve">
     <value>Abrir carpeta de metadatos</value>

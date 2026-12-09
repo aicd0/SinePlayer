@@ -573,15 +573,28 @@ internal static class AppSettingsModel
         }
     }
 
-    public static OpenItemBehaviorEnum OpenItemDefaultBehavior
+    public static OpenItemBehaviorEnum OpenMediaDefaultBehavior
     {
         get
         {
-            return _db.Read(model => ConvertOpenItemDefaultBehaviorFromJson(model.OpenItemDefaultBehavior));
+            return _db.Read(model => ConvertOpenItemBehaviorFromJson(model.OpenMediaDefaultBehavior, OpenItemBehaviorEnum.OpenInLastActiveTab));
         }
         set
         {
-            _db.Write(model => model.OpenItemDefaultBehavior = ConvertOpenItemDefaultBehaviorToJson(value));
+            _db.Write(model => model.OpenMediaDefaultBehavior = ConvertOpenItemBehaviorToJson(value));
+            _db.Save();
+        }
+    }
+
+    public static OpenItemBehaviorEnum OpenCollectionDefaultBehavior
+    {
+        get
+        {
+            return _db.Read(model => ConvertOpenItemBehaviorFromJson(model.OpenCollectionDefaultBehavior, OpenItemBehaviorEnum.OpenInNewTab));
+        }
+        set
+        {
+            _db.Write(model => model.OpenCollectionDefaultBehavior = ConvertOpenItemBehaviorToJson(value));
             _db.Save();
         }
     }
@@ -1106,25 +1119,25 @@ internal static class AppSettingsModel
         };
     }
 
-    private static string ConvertOpenItemDefaultBehaviorToJson(OpenItemBehaviorEnum behavior)
+    private static string ConvertOpenItemBehaviorToJson(OpenItemBehaviorEnum behavior)
     {
         return behavior switch
         {
             OpenItemBehaviorEnum.OpenInCurrentTab => "OpenInCurrentTab",
             OpenItemBehaviorEnum.OpenInNewTab => "OpenInNewTab",
-            OpenItemBehaviorEnum.OpenInLastActivePlayerTab => "OpenInLastActivePlayerTab",
-            _ => "OpenInLastActivePlayerTab",
+            OpenItemBehaviorEnum.OpenInLastActiveTab => "OpenInLastActiveTab",
+            _ => "OpenInLastActiveTab",
         };
     }
 
-    private static OpenItemBehaviorEnum ConvertOpenItemDefaultBehaviorFromJson(string? behavior)
+    private static OpenItemBehaviorEnum ConvertOpenItemBehaviorFromJson(string? behavior, OpenItemBehaviorEnum defaultValue)
     {
         return behavior switch
         {
             "OpenInCurrentTab" => OpenItemBehaviorEnum.OpenInCurrentTab,
             "OpenInNewTab" => OpenItemBehaviorEnum.OpenInNewTab,
-            "OpenInLastActivePlayerTab" => OpenItemBehaviorEnum.OpenInLastActivePlayerTab,
-            _ => OpenItemBehaviorEnum.OpenInLastActivePlayerTab,
+            "OpenInLastActiveTab" => OpenItemBehaviorEnum.OpenInLastActiveTab,
+            _ => defaultValue,
         };
     }
 
@@ -1221,7 +1234,7 @@ internal static class AppSettingsModel
     {
         OpenInCurrentTab,
         OpenInNewTab,
-        OpenInLastActivePlayerTab,
+        OpenInLastActiveTab,
     }
 
     public enum KeepScreenOnBehaviorEnum
@@ -1307,8 +1320,11 @@ internal static class AppSettingsModel
         [JsonPropertyName("ImageMemoryCacheCapacity")]
         public long? ImageMemoryCacheCapacity { get; set; }
 
-        [JsonPropertyName("OpenItemDefaultBehavior")]
-        public string? OpenItemDefaultBehavior { get; set; }
+        [JsonPropertyName("OpenMediaDefaultBehavior")]
+        public string? OpenMediaDefaultBehavior { get; set; }
+
+        [JsonPropertyName("OpenCollectionDefaultBehavior")]
+        public string? OpenCollectionDefaultBehavior { get; set; }
 
         [JsonPropertyName("Language")]
         public string? Language { get; set; }

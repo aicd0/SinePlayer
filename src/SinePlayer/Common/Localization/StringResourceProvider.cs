@@ -245,13 +245,14 @@ public class StringResourceProvider
     public string Off => GetResourceString("Off");
     public string Opacity => GetResourceString("Opacity");
     public string Open => GetResourceString("Open");
+    public string OpenCollectionDefaultBehavior => GetResourceString("OpenCollectionDefaultBehavior");
     public string OpenFile => GetResourceString("OpenFile");
     public string OpenFontsFolder => GetResourceString("OpenFontsFolder");
     public string OpenHomePage => GetResourceString("OpenHomePage");
     public string OpenInCurrentTab => GetResourceString("OpenInCurrentTab");
-    public string OpenInLastActivePlayerTab => GetResourceString("OpenInLastActivePlayerTab");
+    public string OpenInLastActiveTab => GetResourceString("OpenInLastActiveTab");
     public string OpenInNewTab => GetResourceString("OpenInNewTab");
-    public string OpenItemDefaultBehavior => GetResourceString("OpenItemDefaultBehavior");
+    public string OpenMediaDefaultBehavior => GetResourceString("OpenMediaDefaultBehavior");
     public string OpenMetadataFolder => GetResourceString("OpenMetadataFolder");
     public string OpenNextItem => GetResourceString("OpenNextItem");
     public string OpenPluginsFolder => GetResourceString("OpenPluginsFolder");

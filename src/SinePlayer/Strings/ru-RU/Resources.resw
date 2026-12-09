@@ -891,6 +891,9 @@ $files</value>
   <data name="Open" xml:space="preserve">
     <value>Открыть</value>
   </data>
+  <data name="OpenCollectionDefaultBehavior" xml:space="preserve">
+    <value>Действие по умолчанию при открытии коллекции</value>
+  </data>
   <data name="OpenFile" xml:space="preserve">
     <value>Открыть файл</value>
   </data>
@@ -903,14 +906,14 @@ $files</value>
   <data name="OpenInCurrentTab" xml:space="preserve">
     <value>Открыть в текущей вкладке</value>
   </data>
-  <data name="OpenInLastActivePlayerTab" xml:space="preserve">
-    <value>Открывать в последней активной вкладке плеера</value>
+  <data name="OpenInLastActiveTab" xml:space="preserve">
+    <value>Открывать в последней активной вкладке</value>
   </data>
   <data name="OpenInNewTab" xml:space="preserve">
     <value>Открыть в новой вкладке</value>
   </data>
-  <data name="OpenItemDefaultBehavior" xml:space="preserve">
-    <value>Поведение по умолчанию при открытии элемента</value>
+  <data name="OpenMediaDefaultBehavior" xml:space="preserve">
+    <value>Действие по умолчанию при открытии медиа</value>
   </data>
   <data name="OpenMetadataFolder" xml:space="preserve">
     <value>Открыть папку метаданных</value>
