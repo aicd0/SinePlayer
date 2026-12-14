@@ -291,6 +291,9 @@
   <data name="Channels" xml:space="preserve">
     <value>声道数</value>
   </data>
+  <data name="Chapters" xml:space="preserve">
+    <value>章节</value>
+  </data>
   <data name="CheckForUpdates" xml:space="preserve">
     <value>检查更新</value>
   </data>
@@ -717,8 +720,14 @@ $files</value>
   <data name="InvertImage" xml:space="preserve">
     <value>反色</value>
   </data>
+  <data name="JumpToNextChapter" xml:space="preserve">
+    <value>跳转到下一章</value>
+  </data>
   <data name="JumpToNextTab" xml:space="preserve">
     <value>跳转到下一个标签页</value>
+  </data>
+  <data name="JumpToPreviousChapter" xml:space="preserve">
+    <value>跳转到上一章</value>
   </data>
   <data name="JumpToPreviousTab" xml:space="preserve">
     <value>跳转到上一个标签页</value>

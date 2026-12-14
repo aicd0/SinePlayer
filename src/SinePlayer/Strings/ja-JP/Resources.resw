@@ -291,6 +291,9 @@
   <data name="Channels" xml:space="preserve">
     <value>チャンネル数</value>
   </data>
+  <data name="Chapters" xml:space="preserve">
+    <value>チャプター</value>
+  </data>
   <data name="CheckForUpdates" xml:space="preserve">
     <value>アップデートを確認</value>
   </data>
@@ -717,8 +720,14 @@ $files</value>
   <data name="InvertImage" xml:space="preserve">
     <value>色反転</value>
   </data>
+  <data name="JumpToNextChapter" xml:space="preserve">
+    <value>次のチャプターに移動</value>
+  </data>
   <data name="JumpToNextTab" xml:space="preserve">
     <value>次のタブに移動</value>
+  </data>
+  <data name="JumpToPreviousChapter" xml:space="preserve">
+    <value>前のチャプターに移動</value>
   </data>
   <data name="JumpToPreviousTab" xml:space="preserve">
     <value>前のタブに移動</value>

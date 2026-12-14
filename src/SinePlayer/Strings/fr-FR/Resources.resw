@@ -291,6 +291,9 @@
   <data name="Channels" xml:space="preserve">
     <value>Canaux</value>
   </data>
+  <data name="Chapters" xml:space="preserve">
+    <value>Chapitres</value>
+  </data>
   <data name="CheckForUpdates" xml:space="preserve">
     <value>Rechercher des mises à jour</value>
   </data>
@@ -717,8 +720,14 @@ En cliquant sur « Continuer », vous confirmez que vous comprenez les risques e
   <data name="InvertImage" xml:space="preserve">
     <value>Inverser</value>
   </data>
+  <data name="JumpToNextChapter" xml:space="preserve">
+    <value>Passer au chapitre suivant</value>
+  </data>
   <data name="JumpToNextTab" xml:space="preserve">
     <value>Passer à l’onglet suivant</value>
+  </data>
+  <data name="JumpToPreviousChapter" xml:space="preserve">
+    <value>Passer au chapitre précédent</value>
   </data>
   <data name="JumpToPreviousTab" xml:space="preserve">
     <value>Passer à l’onglet précédent</value>

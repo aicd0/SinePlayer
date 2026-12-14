@@ -14,6 +14,7 @@ using SinePlayer.Common.Actions.Providers;
 using SinePlayer.Common.HotKey;
 using SinePlayer.Common.Localization;
 using SinePlayer.Common.Playback.Core;
+using SinePlayer.Common.Utils;
 using SinePlayer.Core.Playback.Abstractions;
 using SinePlayer.Core.Playback.Abstractions.Info;
 using SinePlayer.Core.Playback.Abstractions.Render;
@@ -55,6 +56,12 @@ internal static class PlayerMenuCreator
         [
             new SubItemMenuFlyoutItemModel()
             {
+                Text = StringResourceProvider.Instance.Playback,
+                Icon = new FontIconSource() { Glyph = "\uE768" },
+                Items = CreatePlaybackMenuItems(context),
+            },
+            new SubItemMenuFlyoutItemModel()
+            {
                 Text = StringResourceProvider.Instance.Video,
                 Icon = new FontIconSource() { Glyph = MediaGlyphHelper.VideoGlyph },
                 Items = CreateVideoMenuItems(context),
@@ -85,6 +92,78 @@ internal static class PlayerMenuCreator
                 Items = mediaItems,
             },
         ];
+    }
+
+    private static List<BaseMenuFlyoutItemModel> CreatePlaybackMenuItems(PlayerMenuContext context)
+    {
+        List<BaseMenuFlyoutItemModel> items =
+        [
+            new SimpleMenuFlyoutItemModel()
+            {
+                Text = StringResourceProvider.Instance.SeekBackward,
+                ShortcutAction = KeyboardShortcutActions.SeekBackward,
+                Click = context.SeekBackward,
+            },
+            new SimpleMenuFlyoutItemModel()
+            {
+                Text = StringResourceProvider.Instance.SeekForward,
+                ShortcutAction = KeyboardShortcutActions.SeekForward,
+                Click = context.SeekForward,
+            },
+        ];
+
+        MediaChapterCollection chapters = context.Chapters;
+        if (chapters.Count > 0)
+        {
+            items.Add(new SeparatorMenuFlyoutItemModel());
+            items.Add(new SubItemMenuFlyoutItemModel()
+            {
+                Text = StringResourceProvider.Instance.Chapters,
+                Items = CreateChapterMenuItems(context, chapters),
+            });
+        }
+
+        return items;
+    }
+
+    private static List<BaseMenuFlyoutItemModel> CreateChapterMenuItems(PlayerMenuContext context, MediaChapterCollection chapters)
+    {
+        TimeSpan position = context.Session?.Position ?? TimeSpan.Zero;
+        bool hasNext = chapters.Any(chapter => chapter.Start > position);
+
+        List<BaseMenuFlyoutItemModel> items =
+        [
+            new SimpleMenuFlyoutItemModel()
+            {
+                Text = StringResourceProvider.Instance.JumpToPreviousChapter,
+                ShortcutAction = KeyboardShortcutActions.JumpToPreviousChapter,
+                Click = context.JumpToPreviousChapter,
+            },
+            new SimpleMenuFlyoutItemModel()
+            {
+                Text = StringResourceProvider.Instance.JumpToNextChapter,
+                ShortcutAction = KeyboardShortcutActions.JumpToNextChapter,
+                Click = context.JumpToNextChapter,
+                IsEnabled = hasNext,
+            },
+            new SeparatorMenuFlyoutItemModel(),
+        ];
+
+        for (int i = 0; i < chapters.Count; i++)
+        {
+            MediaChapter target = chapters[i];
+            string text = target.Title is { } title && !string.IsNullOrWhiteSpace(title)
+                ? title
+                : StringUtils.FormatTime(target.Start.Ticks / TimeSpan.TicksPerMillisecond);
+
+            items.Add(new SimpleMenuFlyoutItemModel()
+            {
+                Text = $"#{i + 1} {text}",
+                Click = () => context.JumpToChapter(target),
+            });
+        }
+
+        return items;
     }
 
     public static List<BaseMenuFlyoutItemModel> CreateStretchModeItems(VideoSettingsModel settings, Action<Action<VideoSettingsModel>> applyChange)

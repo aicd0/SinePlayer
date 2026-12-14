@@ -18,7 +18,9 @@ internal static class KeyboardShortcutActions
     public const string ExitApp = "ExitApp";
     public const string ExitFullscreen = "ExitFullscreen";
     public const string IncreaseSubtitleFontSize = "IncreaseSubtitleFontSize";
+    public const string JumpToNextChapter = "JumpToNextChapter";
     public const string JumpToNextTab = "JumpToNextTab";
+    public const string JumpToPreviousChapter = "JumpToPreviousChapter";
     public const string JumpToPreviousTab = "JumpToPreviousTab";
     public const string OpenDevTools = "OpenDevTools";
     public const string OpenNextItem = "OpenNextItem";
@@ -63,8 +65,10 @@ internal static class KeyboardShortcutActions
         new() { Id = OpenPreviousItem, Name = StringResourceProvider.Instance.OpenPreviousItem, Scope = PlayerScope },
         new() { Id = PlayPause, Name = StringResourceProvider.Instance.PlayPause, Scope = PlayerScope },
         new() { Id = Refresh, Name = StringResourceProvider.Instance.Refresh },
-        new() { Id = SeekBackward, Name = StringResourceProvider.Instance.SeekBackward, Scope = PlayerScope },
-        new() { Id = SeekForward, Name = StringResourceProvider.Instance.SeekForward, Scope = PlayerScope },
+        new() { Id = SeekBackward, Name = StringResourceProvider.Instance.SeekBackward, CategoryPath = [StringResourceProvider.Instance.Playback], Scope = PlayerScope },
+        new() { Id = SeekForward, Name = StringResourceProvider.Instance.SeekForward, CategoryPath = [StringResourceProvider.Instance.Playback], Scope = PlayerScope },
+        new() { Id = JumpToPreviousChapter, Name = StringResourceProvider.Instance.JumpToPreviousChapter, CategoryPath = [StringResourceProvider.Instance.Playback], Scope = PlayerScope },
+        new() { Id = JumpToNextChapter, Name = StringResourceProvider.Instance.JumpToNextChapter, CategoryPath = [StringResourceProvider.Instance.Playback], Scope = PlayerScope },
         new() { Id = ToggleFullscreen, Name = StringResourceProvider.Instance.ToggleFullscreen },
         new() { Id = VolumeDown, Name = StringResourceProvider.Instance.VolumeDown, Scope = PlayerScope },
         new() { Id = VolumeUp, Name = StringResourceProvider.Instance.VolumeUp, Scope = PlayerScope },
@@ -102,6 +106,8 @@ internal static class KeyboardShortcutActions
         CreateShortcut(Refresh, VirtualKey.F5),
         CreateShortcut(SeekBackward, VirtualKey.Left),
         CreateShortcut(SeekForward, VirtualKey.Right),
+        CreateShortcut(JumpToPreviousChapter, VirtualKey.PageUp, VirtualKeyModifiers.Shift),
+        CreateShortcut(JumpToNextChapter, VirtualKey.PageDown, VirtualKeyModifiers.Shift),
         CreateShortcut(ToggleFullscreen, VirtualKey.Enter),
         CreateShortcut(VolumeDown, VirtualKey.Down),
         CreateShortcut(VolumeUp, VirtualKey.Up),
