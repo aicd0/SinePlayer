@@ -129,8 +129,13 @@ internal partial class FoldersPageViewModel : INotifyPropertyChanged
         FolderNode rootNode = new() { Name = string.Empty };
         foreach (MediaModel media in mediaItems)
         {
-            FolderNode currentNode = rootNode;
             IReadOnlyList<string> folders = media.FolderViewPath;
+            if (folders.Count == 0)
+            {
+                continue;
+            }
+
+            FolderNode currentNode = rootNode;
             foreach (string folder in folders)
             {
                 if (!currentNode.Folders.TryGetValue(folder, out FolderNode? folderNode))
