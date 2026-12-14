@@ -17,7 +17,7 @@ namespace SinePlayer.UserControls.TimelineOverlay;
 
 internal sealed partial class TimelineOverlayView : BaseUserControl
 {
-    private const double MarkerOffset = -8.0;
+    private const double MarkerOffset = -9.0;
     private const double PointSize = 6.0;
     private const double RangeHeight = 4.0;
 

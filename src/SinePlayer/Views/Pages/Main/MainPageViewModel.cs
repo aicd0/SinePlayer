@@ -124,6 +124,12 @@ internal partial class MainPageViewModel : INotifyPropertyChanged
         _actionHandler = actionHandler;
     }
 
+    public void OpenFile()
+    {
+        ActionModel actionModel = ActionModel.Builder.Create(OpenFileProvider.NAME).Build();
+        _actionHandler.HandleNoResult(actionModel);
+    }
+
     public void ExitApp()
     {
         ApplicationService.StartExiting();
@@ -132,17 +138,12 @@ internal partial class MainPageViewModel : INotifyPropertyChanged
 
     public void OpenDevTools()
     {
-        OpenDeveloperPage(RouterConstants.HOST_DEV_TOOLS);
-    }
-
-    private void OpenDeveloperPage(string host)
-    {
         if (!DebugUtils.DeveloperMode)
         {
             return;
         }
 
-        var route = Route.Create(RouterConstants.SCHEME_APP + host);
+        var route = Route.Create(RouterConstants.SCHEME_APP + RouterConstants.HOST_DEV_TOOLS);
         ActionModel actionModel = ActionModel.Builder.Create(OpenTabProvider.NAME)
             .AddParameter(OpenTabProvider.PARAM_URL, route.Url)
             .AddParameter(OpenTabProvider.PARAM_WINDOW_ID, OpenTabProvider.WINDOW_ID_NEW)
@@ -172,11 +173,8 @@ internal partial class MainPageViewModel : INotifyPropertyChanged
         {
             Text = StringResourceProvider.Instance.OpenFile,
             Icon = new FontIconSource() { Glyph = "\uE8E5" },
-            Click = () =>
-            {
-                ActionModel actionModel = ActionModel.Builder.Create(OpenFileProvider.NAME).Build();
-                _actionHandler.HandleNoResult(actionModel);
-            },
+            ShortcutAction = KeyboardShortcutActions.OpenFile,
+            Click = OpenFile,
         });
 
         items.Add(new SeparatorMenuFlyoutItemModel());

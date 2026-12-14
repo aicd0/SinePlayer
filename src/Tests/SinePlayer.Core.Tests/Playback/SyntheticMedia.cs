@@ -594,12 +594,18 @@ internal sealed class SyntheticMediaSource : IMediaSource
             // A live source hands over a packet when its moment comes rather than all at once, which is what makes it
             // live: the reader can be given media for as long as the test runs, and — because every wait here is short
             // and returns — a selection published in the meantime is taken up on the next packet rather than being
-            // stuck behind a read that never returns.
-            if (!_script.ReportsTheEndOfTheFile && _timeline[_next].Timestamp > _since.Elapsed)
+            // stuck behind a read that never returns. The clock is read once: a second reading can already be past the
+            // packet's moment, which would ask for a negative wait and throw where the reader cannot tell the source
+            // from one that failed.
+            if (!_script.ReportsTheEndOfTheFile)
             {
-                TimeSpan due = _timeline[_next].Timestamp - _since.Elapsed;
-                _closed.Wait(due < LivePollMilliseconds ? due : LivePollMilliseconds);
-                continue;
+                TimeSpan elapsed = _since.Elapsed;
+                if (_timeline[_next].Timestamp > elapsed)
+                {
+                    TimeSpan due = _timeline[_next].Timestamp - elapsed;
+                    _closed.Wait(due < LivePollMilliseconds ? due : LivePollMilliseconds);
+                    continue;
+                }
             }
 
             ScriptedPacket scripted = _timeline[_next++];
