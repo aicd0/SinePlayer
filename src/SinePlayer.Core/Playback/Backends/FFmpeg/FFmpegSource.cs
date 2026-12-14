@@ -399,7 +399,52 @@ internal sealed partial class FFmpegSource : IMediaSource
             Bitrate = context->BitRate,
             Streams = streams,
             Attachments = attachments,
+            Chapters = ReadChapters(context, duration),
         };
+    }
+
+    private static unsafe MediaChapterCollection ReadChapters(AVFormatContext* context, TimeSpan duration)
+    {
+        if (context->Chapters == 0 || context->ChapterCount == 0)
+        {
+            return MediaChapterCollection.Empty;
+        }
+
+        List<MediaChapter> chapters = [];
+        var chapterPointers = (AVChapter**)context->Chapters;
+        for (uint i = 0; i < context->ChapterCount; i++)
+        {
+            AVChapter* chapter = chapterPointers[i];
+            if (chapter == null)
+            {
+                continue;
+            }
+
+            var start = FFmpegInterop.ToTimeSpan(chapter->Start, chapter->TimeBase);
+            if (duration > TimeSpan.Zero && start >= duration)
+            {
+                continue;
+            }
+
+            TimeSpan? end = null;
+            if (chapter->End > chapter->Start)
+            {
+                var candidate = FFmpegInterop.ToTimeSpan(chapter->End, chapter->TimeBase);
+                if (candidate > start)
+                {
+                    end = duration > TimeSpan.Zero && candidate > duration ? duration : candidate;
+                }
+            }
+
+            chapters.Add(new MediaChapter
+            {
+                Start = start,
+                End = end,
+                Title = FFmpegInterop.GetMetadata(chapter->Metadata, "title"),
+            });
+        }
+
+        return chapters.Count == 0 ? MediaChapterCollection.Empty : new MediaChapterCollection(chapters);
     }
 
     private static unsafe MediaAttachment? ReadAttachment(AVStream* stream, AVCodecParameters* parameters, long readSoFar)

@@ -1,0 +1,16 @@
+<base:BaseUserControl
+    x:Class="SinePlayer.UserControls.TimelineOverlay.TimelineOverlayView"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:base="using:SinePlayer.Common.BaseUI"
+    xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+    xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+    HorizontalContentAlignment="Stretch"
+    IsHitTestVisible="False"
+    IsTabStop="False"
+    VerticalContentAlignment="Stretch"
+    mc:Ignorable="d">
+
+    <Canvas x:Name="MarkerCanvas" IsHitTestVisible="False" />
+
+</base:BaseUserControl>

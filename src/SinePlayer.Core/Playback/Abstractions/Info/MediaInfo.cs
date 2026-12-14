@@ -15,6 +15,8 @@ public sealed class MediaInfo
 
     public IReadOnlyList<MediaAttachment> Attachments { get; init; } = [];
 
+    public MediaChapterCollection Chapters { get; init; } = MediaChapterCollection.Empty;
+
     public IReadOnlyList<VideoStreamInfo> VideoStreams => (List<VideoStreamInfo>)[.. Streams.OfType<VideoStreamInfo>()];
 
     public IReadOnlyList<AudioStreamInfo> AudioStreams => (List<AudioStreamInfo>)[.. Streams.OfType<AudioStreamInfo>()];
