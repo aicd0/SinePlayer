@@ -121,35 +121,6 @@
                                 </InlineUIContainer>
                             </Paragraph>
                         </RichTextBlock>
-                        <!--  Image descriptions  -->
-                        <ListView
-                            Margin="0"
-                            Padding="0"
-                            ItemsSource="{x:Bind ViewModel.ImageDescriptions}"
-                            SelectionMode="None">
-                            <ListView.ItemContainerStyle>
-                                <Style TargetType="ListViewItem">
-                                    <Setter Property="HorizontalContentAlignment" Value="Stretch" />
-                                    <Setter Property="VerticalContentAlignment" Value="Stretch" />
-                                    <Setter Property="Padding" Value="0" />
-                                    <Setter Property="MinHeight" Value="0" />
-                                </Style>
-                            </ListView.ItemContainerStyle>
-                            <ListView.ItemContainerTransitions>
-                                <TransitionCollection />
-                            </ListView.ItemContainerTransitions>
-                            <ListView.ItemTemplate>
-                                <DataTemplate x:DataType="x:String">
-                                    <TextBlock
-                                        Margin="0,8,0,0"
-                                        FontSize="13"
-                                        FontWeight="SemiLight"
-                                        IsTextSelectionEnabled="True"
-                                        Text="{x:Bind}"
-                                        TextWrapping="Wrap" />
-                                </DataTemplate>
-                            </ListView.ItemTemplate>
-                        </ListView>
                     </StackPanel>
                     <!--  Tags  -->
                     <Rectangle

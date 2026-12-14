@@ -136,6 +136,7 @@ internal sealed partial class PlayerPage : BasePage
             ViewModel.SetMute(session.IsMuted);
             ViewModel.UpdatePlaybackState();
             RefreshPlayerStatus();
+            SyncCurrentMedia();
         });
     }
 
@@ -309,8 +310,6 @@ internal sealed partial class PlayerPage : BasePage
                 GetMainPageAbility().SetIcon(new FontIconSource { Glyph = MediaGlyphHelper.GetMediaGlyph(media) });
                 _navigationBar?.SetPlayerSettings(media, _session);
             }
-
-            SyncCurrentMedia();
         }, new ObserveOptions()
         {
             PublishBehavior = LiveDataPublishBehavior.ActiveOnStart,
@@ -545,12 +544,14 @@ internal sealed partial class PlayerPage : BasePage
             ViewModel.PositionLiveData.Emit(0);
             ViewModel.SetMedia(media);
 
-            if (media is null)
+            if (media is not null && session.CurrentMedia != media)
             {
                 return;
             }
 
-            if (session.CurrentMedia != media)
+            SyncCurrentMedia();
+
+            if (media is null)
             {
                 return;
             }
@@ -1848,7 +1849,6 @@ internal sealed partial class PlayerPage : BasePage
         {
             Media = ViewModel.Media,
             PlayQueue = session?.PlayQueue ?? PlayQueueModel.CreateEmpty(),
-            ImageDescriptions = [],
             PlaybackInfo = _view?.PlaybackInfo,
         });
 

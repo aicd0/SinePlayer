@@ -29,6 +29,7 @@ internal sealed partial class MediaInfoPage : BasePage
     private const string REGEX_URL = @"https?:\/\/[a-zA-Z0-9\-._~%]+(?:\.[a-zA-Z0-9\-._~%]+)+(?:\/[^\s]*)?";
 
     private readonly MediaInfoPageViewModel ViewModel = new();
+    private string? _mediaDescription = null;
 
     public MediaInfoPage()
     {
@@ -68,7 +69,6 @@ internal sealed partial class MediaInfoPage : BasePage
         GetWindowEventBus().With<MediaChangedEventArgs>(EventId.MediaChanged).ObserveSticky(this, args =>
         {
             ViewModel.SetMedia(args.Media);
-            ViewModel.SetImageDescriptions(args.ImageDescriptions);
             ViewModel.PlayQueue = args.PlayQueue;
         });
 
@@ -84,6 +84,12 @@ internal sealed partial class MediaInfoPage : BasePage
 
         ViewModel.MediaDescriptionLiveData.ObserveSticky(this, description =>
         {
+            if (_mediaDescription == description)
+            {
+                return;
+            }
+
+            _mediaDescription = description;
             FillRichTextInlines(TbMediaDescription.Inlines, description);
             TbMediaDescription.Visibility = TbMediaDescription.Inlines.Count == 0 ? Visibility.Collapsed : Visibility.Visible;
         });
