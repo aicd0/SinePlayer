@@ -1,5 +1,5 @@
 ﻿// Copyright (c) aicd0. All rights reserved.
-// Licensed under the GNU General Public License v3.0 or later.
+// Licensed under the MIT License.
 
 using Microsoft.UI.Xaml.Controls;
 
@@ -9,13 +9,7 @@ public interface IPlugin
 {
     string Name { get; }
 
-    string Publisher { get; }
-
-    string Description { get; }
-
     IconSource? Icon { get; }
-
-    string Version { get; }
 
     void Initialize(IPluginContext context);
 }
