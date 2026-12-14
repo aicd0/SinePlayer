@@ -60,6 +60,8 @@ internal sealed partial class PlayerPage : BasePage
     private const double DefaultFontSize = 32.0;
     private const double MaximumPan = 2000.0;
 
+    private static readonly TimeSpan sPreviousChapterThreshold = TimeSpan.FromSeconds(3);
+
     private readonly PlayerPageViewModel ViewModel = new();
 
     private PlayerNavigationBar? _navigationBar = null;
@@ -1288,6 +1290,16 @@ internal sealed partial class PlayerPage : BasePage
         });
     }
 
+    private void SeekBackward()
+    {
+        SeekBy(-GetSeekStepMs(AppSettingsModel.SeekBackwardSeconds));
+    }
+
+    private void SeekForward()
+    {
+        SeekBy(GetSeekStepMs(AppSettingsModel.SeekForwardSeconds));
+    }
+
     private void SeekBy(long deltaMs)
     {
         if (deltaMs == 0)
@@ -1331,6 +1343,39 @@ internal sealed partial class PlayerPage : BasePage
     {
         PostUnholdOverlay();
         Enqueue(() => _session?.Seek(TimeSpan.FromMilliseconds(positionMs), mode));
+    }
+
+    private void JumpToPreviousChapter()
+    {
+        if (_session is not { } session)
+        {
+            return;
+        }
+
+        MediaChapter? target = GetCurrentChapters().FindPreviousChapter(session.Position, sPreviousChapterThreshold);
+        if (target is not null)
+        {
+            JumpToChapter(target);
+        }
+    }
+
+    private void JumpToNextChapter()
+    {
+        if (_session is not { } session)
+        {
+            return;
+        }
+
+        MediaChapter? target = GetCurrentChapters().FindNextChapter(session.Position);
+        if (target is not null)
+        {
+            JumpToChapter(target);
+        }
+    }
+
+    private void JumpToChapter(MediaChapter chapter)
+    {
+        SeekTo(chapter.Start.Ticks / TimeSpan.TicksPerMillisecond, SeekMode.Precise);
     }
 
     private void SetVolume(int volume)
@@ -1854,10 +1899,7 @@ internal sealed partial class PlayerPage : BasePage
             PlaybackInfo = _view?.PlaybackInfo,
         });
 
-        MediaChapterCollection chapters = media is null
-            ? MediaChapterCollection.Empty
-            : _view?.PlaybackInfo.Media?.Chapters ?? MediaChapterCollection.Empty;
-        TransportBar.SetChapters(chapters);
+        TransportBar.SetChapters(GetCurrentChapters());
 
         if (media is not null)
         {
@@ -1866,6 +1908,13 @@ internal sealed partial class PlayerPage : BasePage
                 plugin.SetForegroundMedia(GetMainWindowAbility().PluginWindowContext, media);
             }
         }
+    }
+
+    private MediaChapterCollection GetCurrentChapters()
+    {
+        return ViewModel.Media is null
+            ? MediaChapterCollection.Empty
+            : _view?.PlaybackInfo.Media?.Chapters ?? MediaChapterCollection.Empty;
     }
 
     private void ToggleFullscreen()
@@ -1905,10 +1954,16 @@ internal sealed partial class PlayerPage : BasePage
                 TogglePlayPause();
                 return true;
             case KeyboardShortcutActions.SeekBackward:
-                SeekBy(-GetSeekStepMs(AppSettingsModel.SeekBackwardSeconds));
+                SeekBackward();
                 return true;
             case KeyboardShortcutActions.SeekForward:
-                SeekBy(GetSeekStepMs(AppSettingsModel.SeekForwardSeconds));
+                SeekForward();
+                return true;
+            case KeyboardShortcutActions.JumpToPreviousChapter:
+                JumpToPreviousChapter();
+                return true;
+            case KeyboardShortcutActions.JumpToNextChapter:
+                JumpToNextChapter();
                 return true;
             case KeyboardShortcutActions.SyncVideoBackward:
                 SyncBy(MediaStreamKind.Video, forward: false);
@@ -1974,6 +2029,11 @@ internal sealed partial class PlayerPage : BasePage
             AdjustZoom = AdjustZoom,
             AdjustSubtitleFontSize = AdjustSubtitleFontSize,
             AdjustPan = AdjustPan,
+            SeekBackward = SeekBackward,
+            SeekForward = SeekForward,
+            JumpToPreviousChapter = JumpToPreviousChapter,
+            JumpToNextChapter = JumpToNextChapter,
+            JumpToChapter = JumpToChapter,
             PlayQueue = session.PlayQueue.ToBuilder(),
             Playback = ViewModel.Playback.ToBuilder(),
             Session = session,

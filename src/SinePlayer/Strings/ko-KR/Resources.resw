@@ -291,6 +291,9 @@
   <data name="Channels" xml:space="preserve">
     <value>채널 수</value>
   </data>
+  <data name="Chapters" xml:space="preserve">
+    <value>챕터</value>
+  </data>
   <data name="CheckForUpdates" xml:space="preserve">
     <value>업데이트 확인</value>
   </data>
@@ -717,8 +720,14 @@ $files</value>
   <data name="InvertImage" xml:space="preserve">
     <value>반전</value>
   </data>
+  <data name="JumpToNextChapter" xml:space="preserve">
+    <value>다음 챕터로 이동</value>
+  </data>
   <data name="JumpToNextTab" xml:space="preserve">
     <value>다음 탭으로 이동</value>
+  </data>
+  <data name="JumpToPreviousChapter" xml:space="preserve">
+    <value>이전 챕터로 이동</value>
   </data>
   <data name="JumpToPreviousTab" xml:space="preserve">
     <value>이전 탭으로 이동</value>

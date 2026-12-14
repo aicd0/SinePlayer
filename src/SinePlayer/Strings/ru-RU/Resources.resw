@@ -291,6 +291,9 @@
   <data name="Channels" xml:space="preserve">
     <value>Количество каналов</value>
   </data>
+  <data name="Chapters" xml:space="preserve">
+    <value>Главы</value>
+  </data>
   <data name="CheckForUpdates" xml:space="preserve">
     <value>Проверить обновления</value>
   </data>
@@ -717,8 +720,14 @@ $files</value>
   <data name="InvertImage" xml:space="preserve">
     <value>Инверсия</value>
   </data>
+  <data name="JumpToNextChapter" xml:space="preserve">
+    <value>Перейти к следующей главе</value>
+  </data>
   <data name="JumpToNextTab" xml:space="preserve">
     <value>Перейти к следующей вкладке</value>
+  </data>
+  <data name="JumpToPreviousChapter" xml:space="preserve">
+    <value>Перейти к предыдущей главе</value>
   </data>
   <data name="JumpToPreviousTab" xml:space="preserve">
     <value>Перейти к предыдущей вкладке</value>

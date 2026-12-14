@@ -24,28 +24,7 @@ public sealed partial class MediaChapterCollection : IReadOnlyList<MediaChapter>
 
     public MediaChapter? FindChapterAt(TimeSpan position)
     {
-        if (_chapters.Length == 0)
-        {
-            return null;
-        }
-
-        int low = 0;
-        int high = _chapters.Length - 1;
-        int found = -1;
-        while (low <= high)
-        {
-            int middle = low + ((high - low) / 2);
-            if (_chapters[middle].Start <= position)
-            {
-                found = middle;
-                low = middle + 1;
-            }
-            else
-            {
-                high = middle - 1;
-            }
-        }
-
+        int found = FindLastIndexAtOrBefore(position);
         if (found < 0)
         {
             return null;
@@ -63,6 +42,68 @@ public sealed partial class MediaChapterCollection : IReadOnlyList<MediaChapter>
         }
 
         return end is { } effectiveEnd && position >= effectiveEnd ? null : chapter;
+    }
+
+    public MediaChapter? FindPreviousChapter(TimeSpan position, TimeSpan threshold)
+    {
+        int found = FindLastIndexAtOrBefore(position);
+        if (found < 0)
+        {
+            return null;
+        }
+
+        MediaChapter current = _chapters[found];
+        return found == 0 || position - current.Start > threshold ? current : _chapters[found - 1];
+    }
+
+    public MediaChapter? FindNextChapter(TimeSpan position)
+    {
+        int found = FindFirstIndexAfter(position);
+        return found < 0 ? null : _chapters[found];
+    }
+
+    private int FindLastIndexAtOrBefore(TimeSpan position)
+    {
+        int low = 0;
+        int high = _chapters.Length - 1;
+        int found = -1;
+        while (low <= high)
+        {
+            int middle = low + ((high - low) / 2);
+            if (_chapters[middle].Start <= position)
+            {
+                found = middle;
+                low = middle + 1;
+            }
+            else
+            {
+                high = middle - 1;
+            }
+        }
+
+        return found;
+    }
+
+    private int FindFirstIndexAfter(TimeSpan position)
+    {
+        int low = 0;
+        int high = _chapters.Length - 1;
+        int found = -1;
+        while (low <= high)
+        {
+            int middle = low + ((high - low) / 2);
+            if (_chapters[middle].Start > position)
+            {
+                found = middle;
+                high = middle - 1;
+            }
+            else
+            {
+                low = middle + 1;
+            }
+        }
+
+        return found;
     }
 
     public IEnumerator<MediaChapter> GetEnumerator()

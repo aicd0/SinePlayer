@@ -49,6 +49,16 @@ internal sealed class PlayerMenuContext
 
     public required Action<string> AdjustPan { get; init; }
 
+    public required Action SeekBackward { get; init; }
+
+    public required Action SeekForward { get; init; }
+
+    public required Action JumpToPreviousChapter { get; init; }
+
+    public required Action JumpToNextChapter { get; init; }
+
+    public required Action<MediaChapter> JumpToChapter { get; init; }
+
     public PlayQueueModel.Builder? PlayQueue { get; init; }
 
     public PlaybackModel.Builder? Playback { get; init; }
@@ -62,6 +72,8 @@ internal sealed class PlayerMenuContext
     public Action<string>? PromptInfo { get; init; }
 
     public IReadOnlyList<MediaSource> Sources => Session?.Sources ?? [];
+
+    public MediaChapterCollection Chapters => Sources is [MediaSource first, ..] ? first.Info.Chapters : MediaChapterCollection.Empty;
 
     public bool AllowMultiAudioTracks => TrackSelection.AllowMultiAudioTracks(Media);
 

@@ -65,6 +65,7 @@ public class StringResourceProvider
     public string Category => GetResourceString("Category");
     public string ChannelLayout => GetResourceString("ChannelLayout");
     public string Channels => GetResourceString("Channels");
+    public string Chapters => GetResourceString("Chapters");
     public string CheckForUpdates => GetResourceString("CheckForUpdates");
     public string ChooseMediaLocation => GetResourceString("ChooseMediaLocation");
     public string ClearAllHistory => GetResourceString("ClearAllHistory");
@@ -200,7 +201,9 @@ public class StringResourceProvider
     public string InstallPlugin => GetResourceString("InstallPlugin");
     public string InstallPluginWarning => GetResourceString("InstallPluginWarning");
     public string InvertImage => GetResourceString("InvertImage");
+    public string JumpToNextChapter => GetResourceString("JumpToNextChapter");
     public string JumpToNextTab => GetResourceString("JumpToNextTab");
+    public string JumpToPreviousChapter => GetResourceString("JumpToPreviousChapter");
     public string JumpToPreviousTab => GetResourceString("JumpToPreviousTab");
     public string KeepScreenOn => GetResourceString("KeepScreenOn");
     public string KeyboardKeys => GetResourceString("KeyboardKeys");
