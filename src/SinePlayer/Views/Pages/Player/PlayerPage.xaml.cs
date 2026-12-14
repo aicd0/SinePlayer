@@ -30,6 +30,7 @@ using SinePlayer.Core.Common.ErrorHandling;
 using SinePlayer.Core.Common.Lifecycle;
 using SinePlayer.Core.Common.Utils;
 using SinePlayer.Core.Playback.Abstractions;
+using SinePlayer.Core.Playback.Abstractions.Info;
 using SinePlayer.Core.Playback.Abstractions.Render;
 using SinePlayer.Core.Playback.Hosting;
 using SinePlayer.Data.Database;
@@ -558,6 +559,7 @@ internal sealed partial class PlayerPage : BasePage
 
             if (!opened.IsSuccessful)
             {
+                TransportBar.SetChapters(MediaChapterCollection.Empty);
                 EmitError(opened.Message);
                 return;
             }
@@ -1851,6 +1853,11 @@ internal sealed partial class PlayerPage : BasePage
             PlayQueue = session?.PlayQueue ?? PlayQueueModel.CreateEmpty(),
             PlaybackInfo = _view?.PlaybackInfo,
         });
+
+        MediaChapterCollection chapters = media is null
+            ? MediaChapterCollection.Empty
+            : _view?.PlaybackInfo.Media?.Chapters ?? MediaChapterCollection.Empty;
+        TransportBar.SetChapters(chapters);
 
         if (media is not null)
         {

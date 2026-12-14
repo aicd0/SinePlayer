@@ -70,6 +70,7 @@ public class FFmpegSourceTests
             Assert.That(source.Info.ContainerId, Is.EqualTo("wav"));
             Assert.That(source.Info.Duration.TotalSeconds, Is.EqualTo(DurationSeconds).Within(0.05));
             Assert.That(source.Info.AudioStreams, Has.Count.EqualTo(1));
+            Assert.That(source.Info.Chapters, Is.Empty);
 
             AudioStreamInfo audio = source.Info.AudioStreams[0];
             Assert.That(audio.CodecId, Is.EqualTo("pcm_s16le"));
@@ -104,6 +105,32 @@ public class FFmpegSourceTests
         {
             Assert.That(source.Info.Streams, Has.Count.EqualTo(1), "an attachment is not a track to choose");
             Assert.That(source.Info.Streams[0], Is.InstanceOf<SubtitleStreamInfo>(), "and the track the file does have is still read");
+        }
+    }
+
+    /// <summary>
+    /// FFmpeg reports the container's chapters as a flat list, and the Matroska demuxer only exposes the
+    /// top-level ChapterAtom entries. The fixture uses the one container in the test whose chapter times
+    /// have their own time base, so this also checks that conversion.
+    /// </summary>
+    [Test]
+    public void ExposesTheChaptersTheFileCarries()
+    {
+        using FFmpegSource source = OpenSource(_matroskaPath);
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(source.Info.Chapters, Has.Count.EqualTo(2));
+
+            Assert.That(source.Info.Chapters[0].Title, Is.EqualTo("Opening"));
+            Assert.That(source.Info.Chapters[0].Start, Is.EqualTo(TimeSpan.Zero).Within(TimeSpan.FromMilliseconds(1)));
+            Assert.That(source.Info.Chapters[0].End, Is.Not.Null);
+            Assert.That(source.Info.Chapters[0].End.GetValueOrDefault(), Is.EqualTo(TimeSpan.FromSeconds(1.5)).Within(TimeSpan.FromMilliseconds(1)));
+
+            Assert.That(source.Info.Chapters[1].Title, Is.EqualTo("Second"));
+            Assert.That(source.Info.Chapters[1].Start, Is.EqualTo(TimeSpan.FromSeconds(1.5)).Within(TimeSpan.FromMilliseconds(1)));
+            Assert.That(source.Info.Chapters[1].End, Is.Not.Null);
+            Assert.That(source.Info.Chapters[1].End.GetValueOrDefault(), Is.EqualTo(TimeSpan.FromSeconds(2.5)).Within(TimeSpan.FromMilliseconds(1)));
         }
     }
 
@@ -430,6 +457,28 @@ public class FFmpegSourceTests
 
             byte[] attachments = Element(0x1941A469, file);
 
+            // Matroska chapter times are nanoseconds, independent of the segment timecode scale.
+            byte[] openingChapter = Element(
+                0xB6,
+                Elements(
+                    Element(0x73C4, Bytes(1)),                           // ChapterUID
+                    Element(0x91, Bytes(0)),                             // ChapterTimeStart
+                    Element(0x80, Elements(                             // ChapterDisplay
+                        Element(0x85, System.Text.Encoding.UTF8.GetBytes("Opening")),   // ChapString
+                        Element(0x437C, System.Text.Encoding.ASCII.GetBytes("und")))))); // ChapLanguage
+
+            byte[] secondChapter = Element(
+                0xB6,
+                Elements(
+                    Element(0x73C4, Bytes(2)),                           // ChapterUID
+                    Element(0x91, Bytes(1_500_000_000L)),                // ChapterTimeStart
+                    Element(0x92, Bytes(2_500_000_000L)),                // ChapterTimeEnd
+                    Element(0x80, Elements(                             // ChapterDisplay
+                        Element(0x85, System.Text.Encoding.UTF8.GetBytes("Second")),    // ChapString
+                        Element(0x437C, System.Text.Encoding.ASCII.GetBytes("und")))))); // ChapLanguage
+
+            byte[] chapters = Element(0x1043A770, Element(0x45B9, Elements(openingChapter, secondChapter))); // Chapters > EditionEntry
+
             // One block of text: a demuxer reads a cluster to tell what its streams are made of, so a file of metadata
             // alone is one it cannot open.
             byte[] block = Elements(
@@ -444,7 +493,7 @@ public class FFmpegSourceTests
                     Element(0xE7, Bytes(0)),                             // cluster timecode
                     Element(0xA3, block)));                              // simple block
 
-            writer.Write(Element(0x18538067, Elements(info, tracks, attachments, cluster)));   // Segment
+            writer.Write(Element(0x18538067, Elements(info, tracks, attachments, chapters, cluster)));   // Segment
         }
 
         return path;

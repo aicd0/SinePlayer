@@ -2,6 +2,7 @@
 // Licensed under the GNU General Public License v3.0 or later.
 
 using System;
+using System.Collections.Generic;
 
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
@@ -13,8 +14,10 @@ using SinePlayer.Common.Constants;
 using SinePlayer.Common.HotKey;
 using SinePlayer.Common.Utils;
 using SinePlayer.Core.Common.Utils;
+using SinePlayer.Core.Playback.Abstractions.Info;
 using SinePlayer.Data.Database;
 using SinePlayer.Data.Models.Playback;
+using SinePlayer.UserControls.TimelineOverlay;
 
 namespace SinePlayer.Views.Pages.Player;
 
@@ -100,9 +103,27 @@ internal sealed partial class PlayerTransportBar : BaseUserControl
         NextButton.IsEnabled = isNextEnabled;
     }
 
+    public void SetChapters(MediaChapterCollection chapters)
+    {
+        List<TimelineOverlayItem> items = [];
+        foreach (MediaChapter chapter in chapters)
+        {
+            items.Add(new TimelineOverlayItem
+            {
+                Start = chapter.Start,
+            });
+        }
+
+        SeekOverlay.SetLayer(TimelineOverlayLayer.Chapter, items);
+    }
+
     public void SetPosition(long positionMs, long durationMs)
     {
-        _durationMs = durationMs;
+        if (_durationMs != durationMs)
+        {
+            _durationMs = durationMs;
+            SeekOverlay.SetDuration(TimeSpan.FromMilliseconds(Math.Max(durationMs, 0)));
+        }
 
         double maxSeconds = durationMs > 0 ? durationMs / 1000.0 : 1.0;
         double positionSeconds = Math.Clamp(positionMs / 1000.0, 0.0, maxSeconds);

@@ -6,6 +6,7 @@
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
     xmlns:hotkey="using:SinePlayer.Common.HotKey"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+    xmlns:overlay="using:SinePlayer.UserControls.TimelineOverlay"
     d:DesignHeight="100"
     d:DesignWidth="600"
     mc:Ignorable="d">
@@ -28,16 +29,18 @@
             Padding="8,0,8,12"
             Background="{ThemeResource TitleBarBackground}"
             Orientation="Vertical">
-            <Slider
-                x:Name="SeekSlider"
-                Margin="4,0"
-                AllowFocusOnInteraction="False"
-                IsEnabled="False"
-                IsTabStop="False"
-                IsThumbToolTipEnabled="False"
-                Maximum="1"
-                StepFrequency="1"
-                ValueChanged="SeekSlider_ValueChanged" />
+            <Grid Margin="4,0">
+                <overlay:TimelineOverlayView x:Name="SeekOverlay" />
+                <Slider
+                    x:Name="SeekSlider"
+                    AllowFocusOnInteraction="False"
+                    IsEnabled="False"
+                    IsTabStop="False"
+                    IsThumbToolTipEnabled="False"
+                    Maximum="1"
+                    StepFrequency="1"
+                    ValueChanged="SeekSlider_ValueChanged" />
+            </Grid>
             <Grid>
                 <StackPanel
                     HorizontalAlignment="Left"

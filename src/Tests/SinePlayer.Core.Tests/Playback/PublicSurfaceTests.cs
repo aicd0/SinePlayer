@@ -58,6 +58,8 @@ public class PublicSurfaceTests
         "SinePlayer.Core.Playback.Abstractions.Info.ColourRange",
         "SinePlayer.Core.Playback.Abstractions.Info.ColourTransfer",
         "SinePlayer.Core.Playback.Abstractions.Info.MediaAttachment",
+        "SinePlayer.Core.Playback.Abstractions.Info.MediaChapter",
+        "SinePlayer.Core.Playback.Abstractions.Info.MediaChapterCollection",
         "SinePlayer.Core.Playback.Abstractions.Info.MediaInfo",
         "SinePlayer.Core.Playback.Abstractions.Info.MediaStreamInfo",
         "SinePlayer.Core.Playback.Abstractions.Info.SubtitleStreamInfo",

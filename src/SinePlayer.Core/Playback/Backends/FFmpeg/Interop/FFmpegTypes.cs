@@ -280,6 +280,23 @@ internal struct AVDictionaryEntry
 }
 
 [StructLayout(LayoutKind.Sequential)]
+internal struct AVChapter
+{
+    /// <summary><c>int64_t id</c>.</summary>
+    public long Id;
+
+    public AVRational TimeBase;
+
+    /// <summary><c>int64_t start</c> in time-base units.</summary>
+    public long Start;
+
+    /// <summary><c>int64_t end</c> in time-base units.</summary>
+    public long End;
+
+    public nint Metadata;
+}
+
+[StructLayout(LayoutKind.Sequential)]
 internal unsafe struct AVFrame
 {
     /// <summary><c>uint8_t *data[8]</c>.</summary>
