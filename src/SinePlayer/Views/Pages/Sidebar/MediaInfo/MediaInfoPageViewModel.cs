@@ -29,7 +29,6 @@ internal partial class MediaInfoPageViewModel : INotifyPropertyChanged
     private ActionHandler _actionHandler = ActionHandler.Dummy;
     private MediaModel? _rootMedia;
     private MediaModel? _selectedMedia;
-    private IReadOnlyList<string> _imageDescriptions = [];
     private List<MediaModel> _containingCollections = [];
     private int _tagSuggestionRequestId = 0;
 
@@ -83,6 +82,11 @@ internal partial class MediaInfoPageViewModel : INotifyPropertyChanged
         get => _mediaTitle1;
         set
         {
+            if (_mediaTitle1 == value)
+            {
+                return;
+            }
+
             _mediaTitle1 = value;
             PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(MediaTitle1)));
         }
@@ -94,6 +98,11 @@ internal partial class MediaInfoPageViewModel : INotifyPropertyChanged
         get => _mediaTitle2;
         set
         {
+            if (_mediaTitle2 == value)
+            {
+                return;
+            }
+
             _mediaTitle2 = value;
             PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(MediaTitle2)));
         }
@@ -105,6 +114,11 @@ internal partial class MediaInfoPageViewModel : INotifyPropertyChanged
         get => _releaseDateText;
         set
         {
+            if (_releaseDateText == value)
+            {
+                return;
+            }
+
             _releaseDateText = value;
             PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(ReleaseDateText)));
         }
@@ -121,12 +135,17 @@ internal partial class MediaInfoPageViewModel : INotifyPropertyChanged
         }
     }
 
-    private string _mediaDir = "";
+    private string _mediaDir = string.Empty;
     public string MediaDir
     {
         get => _mediaDir;
         set
         {
+            if (_mediaDir == value)
+            {
+                return;
+            }
+
             _mediaDir = value;
             PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(MediaDir)));
         }
@@ -162,7 +181,6 @@ internal partial class MediaInfoPageViewModel : INotifyPropertyChanged
     public ObservableCollection<MediaModel> Targets { get; } = [];
     public ObservableCollection<TagCollectionViewModel> MediaTags { get; } = [];
     public ObservableCollection<string> TagSuggestions { get; } = [];
-    public ObservableCollection<string> ImageDescriptions { get; } = [];
 
     public readonly MutableLiveData<string> MediaDescriptionLiveData = new();
     public readonly MutableLiveData<CompletionStatusEnum> CompletionStatusLiveData = new();
@@ -183,12 +201,6 @@ internal partial class MediaInfoPageViewModel : INotifyPropertyChanged
         _containingCollections = [];
         RebuildTargets();
         RefreshTargets();
-    }
-
-    public void SetImageDescriptions(IReadOnlyList<string> imageDescriptions)
-    {
-        _imageDescriptions = imageDescriptions;
-        UpdateImageDescriptions();
     }
 
     public void OnMediaUpdated(IEnumerable<long> ids)
@@ -406,7 +418,6 @@ internal partial class MediaInfoPageViewModel : INotifyPropertyChanged
         MediaDir = media.Location;
         IsMedia = !media.IsCollection;
         CoverImageUri = MediaExt.GetCoverImageUri(media);
-        UpdateImageDescriptions();
 
         TagCollectionViewModel.Update(MediaTags, media, _actionHandler);
         HasAnyTags = MediaTags.Count > 0;
@@ -449,20 +460,6 @@ internal partial class MediaInfoPageViewModel : INotifyPropertyChanged
         }
 
         return suggestions;
-    }
-
-    private void UpdateImageDescriptions()
-    {
-        ImageDescriptions.Clear();
-        if (_selectedMedia != _rootMedia)
-        {
-            return;
-        }
-
-        foreach (string imageDescription in _imageDescriptions)
-        {
-            ImageDescriptions.Add(imageDescription);
-        }
     }
 
     private static int CompareByTitle(MediaModel a, MediaModel b)
