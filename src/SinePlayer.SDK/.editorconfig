@@ -1,0 +1,2 @@
+[*.cs]
+file_header_template = Copyright (c) aicd0. All rights reserved.\nLicensed under the MIT License.
