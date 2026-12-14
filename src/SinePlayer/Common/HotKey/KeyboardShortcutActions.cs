@@ -23,6 +23,7 @@ internal static class KeyboardShortcutActions
     public const string JumpToPreviousChapter = "JumpToPreviousChapter";
     public const string JumpToPreviousTab = "JumpToPreviousTab";
     public const string OpenDevTools = "OpenDevTools";
+    public const string OpenFile = "OpenFile";
     public const string OpenNextItem = "OpenNextItem";
     public const string OpenPreviousItem = "OpenPreviousItem";
     public const string PanSubtitleDown = "PanSubtitleDown";
@@ -57,6 +58,7 @@ internal static class KeyboardShortcutActions
     [
         new() { Id = AddNewTab, Name = StringResourceProvider.Instance.NewTab },
         new() { Id = AddNewWindow, Name = StringResourceProvider.Instance.NewWindow },
+        new() { Id = OpenFile, Name = StringResourceProvider.Instance.OpenFile },
         new() { Id = CloseTab, Name = StringResourceProvider.Instance.CloseTab },
         new() { Id = ExitApp, Name = StringResourceProvider.Instance.Exit },
         new() { Id = JumpToNextTab, Name = StringResourceProvider.Instance.JumpToNextTab },
@@ -97,6 +99,7 @@ internal static class KeyboardShortcutActions
     private static readonly KeyboardShortcutModel[] sDefaultShortcuts =
     [
         CreateShortcut(AddNewTab, VirtualKey.T, VirtualKeyModifiers.Control),
+        CreateShortcut(OpenFile, VirtualKey.O, VirtualKeyModifiers.Control),
         CreateShortcut(CloseTab, VirtualKey.W, VirtualKeyModifiers.Control),
         CreateShortcut(JumpToNextTab, VirtualKey.Tab, VirtualKeyModifiers.Control),
         CreateShortcut(JumpToPreviousTab, VirtualKey.Tab, VirtualKeyModifiers.Control | VirtualKeyModifiers.Shift),
