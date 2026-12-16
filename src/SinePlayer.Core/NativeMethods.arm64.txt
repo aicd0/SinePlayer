@@ -1,3 +1,4 @@
+AddFontResourceEx
 AUDCLNT_SHAREMODE
 AUDCLNT_STREAMFLAGS_AUTOCONVERTPCM
 AUDCLNT_STREAMFLAGS_SRC_DEFAULT_QUALITY
@@ -98,6 +99,7 @@ PROPVARIANT
 PropVariantClear
 PropVariantToStringAlloc
 RegisterHotKey
+RemoveFontResourceEx
 RoGetActivationFactory
 ScreenToClient
 SetForegroundWindow

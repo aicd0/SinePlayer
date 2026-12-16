@@ -240,6 +240,178 @@ public class AssSubtitleRendererTests
         Assert.That(InkHeight(renderer.CompositedFrame, target.SurfaceWidth, target.SurfaceHeight), Is.GreaterThan(0), "the cue is drawn with the host font available");
     }
 
+    [Test]
+    public void ReleasesAnExternalFontWhenTheRendererIsDisposed()
+    {
+        if (FindSystemFont() is not { } sourcePath)
+        {
+            Assert.Ignore("This machine has no font to copy.");
+            return;
+        }
+
+        string folder = CreateTemporaryFontFolder();
+        string fontPath = Path.Combine(folder, "external.ttf");
+        try
+        {
+            File.Copy(sourcePath, fontPath);
+            using (AssSubtitleRenderer renderer = new())
+            {
+                FakeTarget target = new(640, 360);
+                OperationResult configured = renderer.Configure(Setup(Stream("ass"), [], target, (string[])[fontPath]));
+                if (!configured.IsSuccessful)
+                {
+                    Assert.Ignore($"This machine cannot load or drive libass: {configured.Message}");
+                    return;
+                }
+
+                using SubtitleCue cue = new()
+                {
+                    Start = TimeSpan.Zero,
+                    End = TimeSpan.FromSeconds(5),
+                    Text = "0,Default,,0,0,0,,Visible words",
+                };
+
+                OperationResult drawn = renderer.Show((List<SubtitleCue>)[cue], TimeSpan.FromSeconds(1), SubtitlePresentation.Identity);
+                Assert.That(drawn.IsSuccessful, Is.True, drawn.Message);
+                Assert.That(ExternalFontRegistry.GetRegistrationCount(fontPath), Is.EqualTo(1), "the renderer holds the font while it is alive");
+            }
+
+            Assert.That(ExternalFontRegistry.GetRegistrationCount(fontPath), Is.Zero, "disposing the renderer releases the font");
+        }
+        finally
+        {
+            SubtitleFontCatalog.SetFontPaths([]);
+            DeleteTemporaryFontFolder(folder);
+        }
+    }
+
+    [Test]
+    public void ReconfigurationReleasesThePreviousExternalFont()
+    {
+        if (FindSystemFont() is not { } sourcePath)
+        {
+            Assert.Ignore("This machine has no font to copy.");
+            return;
+        }
+
+        string folder = CreateTemporaryFontFolder();
+        string firstPath = Path.Combine(folder, "first.ttf");
+        string secondPath = Path.Combine(folder, "second.ttf");
+        try
+        {
+            File.Copy(sourcePath, firstPath);
+            File.Copy(sourcePath, secondPath);
+            using (AssSubtitleRenderer renderer = new())
+            {
+                FakeTarget target = new(640, 360);
+                OperationResult configured = renderer.Configure(Setup(Stream("ass"), [], target, (string[])[firstPath]));
+                if (!configured.IsSuccessful)
+                {
+                    Assert.Ignore($"This machine cannot load or drive libass: {configured.Message}");
+                    return;
+                }
+
+                using SubtitleCue cue = new()
+                {
+                    Start = TimeSpan.Zero,
+                    End = TimeSpan.FromSeconds(5),
+                    Text = "0,Default,,0,0,0,,Visible words",
+                };
+
+                OperationResult firstDrawn = renderer.Show((List<SubtitleCue>)[cue], TimeSpan.FromSeconds(1), SubtitlePresentation.Identity);
+                Assert.That(firstDrawn.IsSuccessful, Is.True, firstDrawn.Message);
+                Assert.That(ExternalFontRegistry.GetRegistrationCount(firstPath), Is.EqualTo(1));
+
+                OperationResult reconfigured = renderer.Configure(Setup(Stream("ass"), [], target, (string[])[secondPath]));
+                Assert.That(reconfigured.IsSuccessful, Is.True, reconfigured.Message);
+                Assert.That(ExternalFontRegistry.GetRegistrationCount(firstPath), Is.Zero, "the previous snapshot's lease is released");
+
+                OperationResult secondDrawn = renderer.Show((List<SubtitleCue>)[cue], TimeSpan.FromSeconds(1), SubtitlePresentation.Identity);
+                Assert.That(secondDrawn.IsSuccessful, Is.True, secondDrawn.Message);
+                using (Assert.EnterMultipleScope())
+                {
+                    Assert.That(ExternalFontRegistry.GetRegistrationCount(firstPath), Is.Zero);
+                    Assert.That(ExternalFontRegistry.GetRegistrationCount(secondPath), Is.EqualTo(1), "the new snapshot acquires its own font");
+                }
+            }
+
+            using (Assert.EnterMultipleScope())
+            {
+                Assert.That(ExternalFontRegistry.GetRegistrationCount(firstPath), Is.Zero);
+                Assert.That(ExternalFontRegistry.GetRegistrationCount(secondPath), Is.Zero);
+            }
+        }
+        finally
+        {
+            SubtitleFontCatalog.SetFontPaths([]);
+            DeleteTemporaryFontFolder(folder);
+        }
+    }
+
+    [Test]
+    public void SharedExternalFontSurvivesOneRendererBeingDisposed()
+    {
+        if (FindSystemFont() is not { } sourcePath)
+        {
+            Assert.Ignore("This machine has no font to copy.");
+            return;
+        }
+
+        string folder = CreateTemporaryFontFolder();
+        string fontPath = Path.Combine(folder, "shared.ttf");
+        AssSubtitleRenderer firstRenderer = new();
+        AssSubtitleRenderer secondRenderer = new();
+        try
+        {
+            File.Copy(sourcePath, fontPath);
+            FakeTarget firstTarget = new(640, 360);
+            FakeTarget secondTarget = new(640, 360);
+            OperationResult firstConfigured = firstRenderer.Configure(Setup(Stream("ass"), [], firstTarget, (string[])[fontPath]));
+            if (!firstConfigured.IsSuccessful)
+            {
+                Assert.Ignore($"This machine cannot load or drive libass: {firstConfigured.Message}");
+                return;
+            }
+
+            OperationResult secondConfigured = secondRenderer.Configure(Setup(Stream("ass"), [], secondTarget, (string[])[fontPath]));
+            if (!secondConfigured.IsSuccessful)
+            {
+                Assert.Ignore($"This machine cannot load or drive libass: {secondConfigured.Message}");
+                return;
+            }
+
+            using SubtitleCue cue = new()
+            {
+                Start = TimeSpan.Zero,
+                End = TimeSpan.FromSeconds(5),
+                Text = "0,Default,,0,0,0,,Visible words",
+            };
+
+            OperationResult firstDrawn = firstRenderer.Show((List<SubtitleCue>)[cue], TimeSpan.FromSeconds(1), SubtitlePresentation.Identity);
+            Assert.That(firstDrawn.IsSuccessful, Is.True, firstDrawn.Message);
+            OperationResult secondDrawn = secondRenderer.Show((List<SubtitleCue>)[cue], TimeSpan.FromSeconds(1), SubtitlePresentation.Identity);
+            Assert.That(secondDrawn.IsSuccessful, Is.True, secondDrawn.Message);
+            Assert.That(ExternalFontRegistry.GetRegistrationCount(fontPath), Is.EqualTo(2));
+
+            firstRenderer.Dispose();
+            Assert.That(ExternalFontRegistry.GetRegistrationCount(fontPath), Is.EqualTo(1), "the remaining renderer keeps the font loaded");
+
+            OperationResult drawnAgain = secondRenderer.Show((List<SubtitleCue>)[cue], TimeSpan.FromSeconds(1), SubtitlePresentation.Identity);
+            Assert.That(drawnAgain.IsSuccessful, Is.True, drawnAgain.Message);
+            Assert.That(InkHeight(secondRenderer.CompositedFrame, secondTarget.SurfaceWidth, secondTarget.SurfaceHeight), Is.GreaterThan(0));
+
+            secondRenderer.Dispose();
+            Assert.That(ExternalFontRegistry.GetRegistrationCount(fontPath), Is.Zero, "disposing the last renderer releases the shared font");
+        }
+        finally
+        {
+            firstRenderer.Dispose();
+            secondRenderer.Dispose();
+            SubtitleFontCatalog.SetFontPaths([]);
+            DeleteTemporaryFontFolder(folder);
+        }
+    }
+
     /// <summary>A font every Windows installation has, as the bytes of a real face rather than a made-up payload.</summary>
     private static SubtitleRenderSetup Setup(SubtitleStreamInfo stream, IReadOnlyList<MediaAttachment> attachments, IVideoRenderTarget target, IReadOnlyList<string>? fontPaths = null)
     {
@@ -264,6 +436,27 @@ public class AssSubtitleRendererTests
         }
 
         return null;
+    }
+
+    private static string CreateTemporaryFontFolder()
+    {
+        string path = Path.Combine(Path.GetTempPath(), $"sineplayer renderer fonts #{Guid.NewGuid():N}");
+        Directory.CreateDirectory(path);
+        return path;
+    }
+
+    private static void DeleteTemporaryFontFolder(string path)
+    {
+        try
+        {
+            Directory.Delete(path, recursive: true);
+        }
+        catch (IOException)
+        {
+        }
+        catch (UnauthorizedAccessException)
+        {
+        }
     }
 
     private static int InkHeight(ReadOnlySpan<byte> frame, int width, int height)
