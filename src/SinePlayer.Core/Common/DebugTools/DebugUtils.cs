@@ -4,11 +4,14 @@
 using System.Text;
 
 using SinePlayer.Core.Common.Constants;
-using SinePlayer.Core.Common.Native;
 using SinePlayer.Core.Common.ServiceManagement;
 using SinePlayer.Core.Common.ServiceManagement.Services;
 using SinePlayer.Core.Common.Utils;
 using SinePlayer.Core.Database.Misc;
+
+using Windows.Win32;
+using Windows.Win32.Foundation;
+using Windows.Win32.UI.WindowsAndMessaging;
 
 namespace SinePlayer.Core.Common.DebugTools;
 
@@ -103,7 +106,7 @@ public static class DebugUtils
             sb.Append("Caller stack trace:\n");
             sb.Append(new System.Diagnostics.StackTrace(true).ToString());
             string text = sb.ToString();
-            NativeMethods.MessageBoxW(nint.Zero, text, "Sine Player", 0x00000010);
+            PInvoke.MessageBox(HWND.Null, text, "Sine Player", MESSAGEBOX_STYLE.MB_ICONERROR);
         }
 
         Logger.E(TAG, message, ex);
