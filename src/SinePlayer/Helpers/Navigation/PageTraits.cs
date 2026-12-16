@@ -6,6 +6,7 @@
 using System;
 
 using SinePlayer.Common.BaseUI;
+using SinePlayer.Views.Pages.Collection;
 using SinePlayer.Views.Pages.Player;
 using SinePlayer.Views.Pages.Settings;
 
@@ -41,6 +42,27 @@ internal class PlayerPageTrait : IPageTrait
     public bool IsImmersiveMode => true;
 
     public bool AllowMultiplePages => true;
+}
+
+internal class CollectionPageTrait : IPageTrait
+{
+    private static IPageTrait _instance;
+    public static IPageTrait Instance
+    {
+        get
+        {
+            _instance ??= new CollectionPageTrait();
+            return _instance;
+        }
+    }
+
+    private CollectionPageTrait() { }
+
+    public Type PageType => typeof(CollectionPage);
+
+    public bool IsImmersiveMode => false;
+
+    public bool AllowMultiplePages => false;
 }
 
 internal class SettingsPageTrait : IPageTrait

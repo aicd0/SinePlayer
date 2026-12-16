@@ -7,7 +7,6 @@ using System.Collections.Generic;
 
 using SinePlayer.Common.BaseUI;
 using SinePlayer.Core.Common.DebugTools;
-using SinePlayer.Views.Pages.Collection;
 using SinePlayer.Views.Pages.DevTools;
 using SinePlayer.Views.Pages.Home;
 using SinePlayer.Views.Pages.Main;
@@ -32,7 +31,7 @@ internal class OpenPageInterceptor : IRouterInterceptor
         { RouterConstants.HOST_PLAYER, PlayerPageTrait.Instance },
         { RouterConstants.HOST_HOME, new DefaultPageTrait(typeof(HomePage)) },
         { RouterConstants.HOST_SEARCH, new DefaultPageTrait(typeof(SearchPage)) },
-        { RouterConstants.HOST_COLLECTION, new DefaultPageTrait(typeof(CollectionPage)) },
+        { RouterConstants.HOST_COLLECTION, CollectionPageTrait.Instance },
         { RouterConstants.HOST_SETTINGS, SettingsPageTrait.Instance },
         { RouterConstants.HOST_SIDE_PANE_FAVORITE, new DefaultPageTrait(typeof(FavoritePage)) },
         { RouterConstants.HOST_SIDE_PANE_HISTORY, new DefaultPageTrait(typeof(HistoryPage)) },
