@@ -6,6 +6,7 @@ using SinePlayer.Core.Playback.Abstractions.Decode;
 using SinePlayer.Core.Playback.Abstractions.Info;
 using SinePlayer.Core.Playback.Abstractions.Render;
 using SinePlayer.Core.Playback.Backends.Libass;
+using SinePlayer.Core.Playback.Subtitle;
 
 namespace SinePlayer.Core.Tests.Playback;
 
@@ -202,14 +203,51 @@ public class AssSubtitleRendererTests
         Assert.That(InkHeight(renderer.CompositedFrame, target.SurfaceWidth, target.SurfaceHeight), Is.GreaterThan(0), "and drawn again without them");
     }
 
-    /// <summary>A font every Windows installation has, as the bytes of a real face rather than a made-up payload.</summary>
-    private static SubtitleRenderSetup Setup(SubtitleStreamInfo stream, IReadOnlyList<MediaAttachment> attachments, IVideoRenderTarget target)
+    /// <summary>
+    /// The fonts from the host list are given to libass through the snapshot's readable paths; a missing path is skipped
+    /// without taking the readable font with it.
+    /// </summary>
+    [Test]
+    public void TakesTheFontsTheHostListHas()
     {
+        string? fontPath = FindSystemFont();
+        if (fontPath is null)
+        {
+            Assert.Ignore("This machine has no font to give the renderer.");
+            return;
+        }
+
+        using AssSubtitleRenderer renderer = new();
+        FakeTarget target = new(640, 360);
+        string missingPath = Path.Combine(Path.GetTempPath(), $"sineplayer-missing-{Guid.NewGuid():N}.ttf");
+
+        OperationResult configured = renderer.Configure(Setup(Stream("ass"), [], target, (string[])[fontPath, missingPath]));
+        if (!configured.IsSuccessful)
+        {
+            Assert.Ignore($"This machine cannot load or drive libass: {configured.Message}");
+            return;
+        }
+
+        using SubtitleCue cue = new()
+        {
+            Start = TimeSpan.Zero,
+            End = TimeSpan.FromSeconds(5),
+            Text = "0,Default,,0,0,0,,Visible words",
+        };
+
+        OperationResult drawn = renderer.Show((List<SubtitleCue>)[cue], TimeSpan.FromSeconds(1), SubtitlePresentation.Identity);
+        Assert.That(drawn.IsSuccessful, Is.True, drawn.Message);
+        Assert.That(InkHeight(renderer.CompositedFrame, target.SurfaceWidth, target.SurfaceHeight), Is.GreaterThan(0), "the cue is drawn with the host font available");
+    }
+
+    /// <summary>A font every Windows installation has, as the bytes of a real face rather than a made-up payload.</summary>
+    private static SubtitleRenderSetup Setup(SubtitleStreamInfo stream, IReadOnlyList<MediaAttachment> attachments, IVideoRenderTarget target, IReadOnlyList<string>? fontPaths = null)
+    {
+        SubtitleFontCatalog.SetFontPaths(fontPaths ?? []);
         return new SubtitleRenderSetup
         {
             Stream = stream,
             Attachments = attachments,
-            FontPaths = [],
             Target = target,
         };
     }

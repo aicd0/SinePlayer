@@ -1,9 +1,10 @@
-// Copyright (c) aicd0. All rights reserved.
+﻿// Copyright (c) aicd0. All rights reserved.
 // Licensed under the GNU General Public License v3.0 or later.
 
 using System.Runtime.InteropServices;
 
 using Microsoft.Graphics.Canvas;
+using Microsoft.Graphics.Canvas.Text;
 
 using SinePlayer.Core.Common.ErrorHandling;
 using SinePlayer.Core.Playback.Abstractions;
@@ -31,6 +32,8 @@ public class Win2DSubtitleRendererTests
     private static CanvasDevice? _detachedDevice;
 
     private static D3D11Device? _detachedDeviceOwner;
+
+    private static readonly SubtitleFontSnapshot _emptyFonts = SubtitleFontCatalog.Resolve([]);
     /// <summary>
     /// Both kinds of cue are drawn by the same renderer, and the kind is part of the signature: a chain assembled for text
     /// must not be kept when the same track is replaced by one carrying pictures. A format neither knows is refused here
@@ -219,7 +222,7 @@ public class Win2DSubtitleRendererTests
                 using (CanvasDrawingSession session = target.CreateDrawingSession())
                 {
                     session.Clear(default(Color));
-                    Win2DSubtitleLayer.DrawCues(session, device, (List<SubtitleCue>)[cue], SubtitlePresentation.Identity, width, height);
+                    DrawCues(session, device, (List<SubtitleCue>)[cue], SubtitlePresentation.Identity, _emptyFonts, width, height);
                 }
 
                 Assert.That(DrawnPixels(target.GetPixelBytes()), Is.GreaterThan(0), "the cue has to reach the target as pixels");
@@ -227,7 +230,7 @@ public class Win2DSubtitleRendererTests
                 using (CanvasDrawingSession session = target.CreateDrawingSession())
                 {
                     session.Clear(default(Color));
-                    Win2DSubtitleLayer.DrawCues(session, device, [], SubtitlePresentation.Identity, width, height);
+                    DrawCues(session, device, [], SubtitlePresentation.Identity, _emptyFonts, width, height);
                 }
 
                 Assert.That(DrawnPixels(target.GetPixelBytes()), Is.Zero, "and an empty set has to leave nothing behind");
@@ -554,11 +557,11 @@ public class Win2DSubtitleRendererTests
     /// <summary>The rightmost column of the drawing that carries exactly the colour given, or -1 when it carries none.</summary>
     private static SubtitleRenderSetup Setup(SubtitleStreamInfo stream, IReadOnlyList<MediaAttachment> attachments, IVideoRenderTarget target)
     {
+        SubtitleFontCatalog.SetFontPaths([]);
         return new SubtitleRenderSetup
         {
             Stream = stream,
             Attachments = attachments,
-            FontPaths = [],
             Target = target,
         };
     }
@@ -776,16 +779,177 @@ public class Win2DSubtitleRendererTests
 
     private static byte[] RenderInk(CanvasDevice device, int width, int height, SubtitlePresentation presentation, string text)
     {
+        return RenderInk(device, width, height, presentation, text, _emptyFonts);
+    }
+
+    private static byte[] RenderInk(CanvasDevice device, int width, int height, SubtitlePresentation presentation, string text, SubtitleFontSnapshot fonts)
+    {
         using CanvasRenderTarget target = new(device, width, height, 96.0f);
         using SubtitleCue cue = Cue(text);
 
         using (CanvasDrawingSession session = target.CreateDrawingSession())
         {
             session.Clear(default(Color));
-            Win2DSubtitleLayer.DrawCues(session, device, (List<SubtitleCue>)[cue], presentation, width, height);
+            DrawCues(session, device, (List<SubtitleCue>)[cue], presentation, fonts, width, height);
         }
 
         return target.GetPixelBytes();
+    }
+
+    private static void DrawCues(CanvasDrawingSession session, CanvasDevice device, IReadOnlyList<SubtitleCue> cues, SubtitlePresentation presentation, SubtitleFontSnapshot fonts, int width, int height, double scale = 1.0)
+    {
+        SubtitleFontCatalog.SetFontPaths(fonts.ExternalFontPaths);
+        using TestSubtitleSurface surface = new(session, device, width, height, scale);
+        object participant = new();
+        using Win2DSubtitleLayer layer = new(surface, participant);
+        layer.SetCues(participant, cues, presentation);
+        OperationResult drawn = layer.Draw();
+        Assert.That(drawn.IsSuccessful, Is.True, drawn.Message);
+    }
+
+    private sealed class TestSubtitleSurface(CanvasDrawingSession session, CanvasDevice device, int width, int height, double scale) : ISubtitleSurface
+    {
+        public CanvasDevice? CanvasDevice => device;
+
+        public double CompositionScale => scale;
+
+        public OperationResult EnsureSurface()
+        {
+            return OperationResult.Success();
+        }
+
+        public void SetOrder(int order)
+        {
+        }
+
+        public OperationResult DrawAndPresent(Action<CanvasDrawingSession, int, int> draw)
+        {
+            draw(session, width, height);
+            return OperationResult.Success();
+        }
+
+        public void Dispose()
+        {
+        }
+    }
+
+    /// <summary>
+    /// Win2D rejects percent-encoded non-ASCII path bytes when realizing a custom font collection, so the URI keeps the
+    /// non-ASCII file name literal while still escaping ASCII separators such as '#'.
+    /// </summary>
+    [Test]
+    public void ResolvesAnExternalFontUnderANonAsciiPath()
+    {
+        string source = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Windows), "Fonts", "arial.ttf");
+        if (!File.Exists(source))
+        {
+            Assert.Ignore("This machine has no Arial font to copy.");
+            return;
+        }
+
+        string folder = Path.Combine(Path.GetTempPath(), $"sineplayer fonts #{Guid.NewGuid():N}");
+        string path = Path.Combine(folder, "中文字体.ttf");
+        try
+        {
+            CanvasDevice device;
+            try
+            {
+                device = EnsureDetachedDevice();
+            }
+            catch (Exception exception)
+            {
+                Assert.Ignore($"This machine has no usable graphics device: {exception.Message}");
+                return;
+            }
+
+            Directory.CreateDirectory(folder);
+            File.Copy(source, path);
+            SubtitleFontSnapshot fonts = SubtitleFontCatalog.Resolve((string[])[path]);
+            string? resolved = Win2DSubtitleLayer.ResolveExternalFontFamily(fonts, new SubtitlePresentation { FontFamily = "Arial" }, 400);
+            if (resolved is not { } fontFamily)
+            {
+                Assert.Fail("The external font did not resolve to a Win2D family string.");
+                return;
+            }
+
+            using CanvasTextFormat format = new()
+            {
+                FontFamily = fontFamily,
+                FontSize = 32.0f,
+                WordWrapping = CanvasWordWrapping.NoWrap,
+            };
+            using CanvasTextLayout layout = new(device, "Visible words", format, 480.0f, 240.0f);
+            Assert.That(layout.LayoutBounds.Width, Is.GreaterThan(0.0));
+        }
+        finally
+        {
+            try
+            {
+                Directory.Delete(folder, recursive: true);
+            }
+            catch (IOException)
+            {
+            }
+            catch (UnauthorizedAccessException)
+            {
+            }
+        }
+    }
+
+    /// <summary>
+    /// An external font draws through its file URI, and a font file that disappears after the snapshot was taken still
+    /// leaves the cue readable through the fallback chain (requested family, then Segoe UI).
+    /// </summary>
+    [Test]
+    public void DrawsWithAnExternalFontAndFallsBackWhenTheFileIsGone()
+    {
+        string source = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Windows), "Fonts", "arial.ttf");
+        if (!File.Exists(source))
+        {
+            Assert.Ignore("This machine has no Arial font to copy.");
+            return;
+        }
+
+        string folder = Path.Combine(Path.GetTempPath(), $"sineplayer fonts #{Guid.NewGuid():N}");
+        string path = Path.Combine(folder, "font copy.ttf");
+        try
+        {
+            CanvasDevice device;
+            try
+            {
+                device = EnsureDetachedDevice();
+            }
+            catch (Exception exception)
+            {
+                Assert.Ignore($"This machine has no usable graphics device: {exception.Message}");
+                return;
+            }
+
+            Directory.CreateDirectory(folder);
+            File.Copy(source, path);
+            SubtitleFontSnapshot fonts = SubtitleFontCatalog.Resolve((string[])[path]);
+            SubtitlePresentation presentation = AtFixedSize(32.0) with { FontFamily = "Arial" };
+
+            byte[] external = RenderInk(device, 480, 240, presentation, "0,Default,,0,0,0,,External font", fonts);
+            Assert.That(DrawnPixels(external), Is.GreaterThan(0), "the external font draws");
+
+            File.Delete(path);
+            byte[] fallback = RenderInk(device, 480, 240, presentation, "0,Default,,0,0,0,,Fallback font", fonts);
+            Assert.That(DrawnPixels(fallback), Is.GreaterThan(0), "a missing external font falls back and still draws");
+        }
+        finally
+        {
+            try
+            {
+                Directory.Delete(folder, recursive: true);
+            }
+            catch (IOException)
+            {
+            }
+            catch (UnauthorizedAccessException)
+            {
+            }
+        }
     }
 
     /// <summary>
@@ -946,7 +1110,7 @@ public class Win2DSubtitleRendererTests
             using (CanvasDrawingSession session = target.CreateDrawingSession())
             {
                 session.Clear(default(Color));
-                Win2DSubtitleLayer.DrawCues(session, device, (List<SubtitleCue>)[cue], SubtitlePresentation.Identity, width, height);
+                DrawCues(session, device, (List<SubtitleCue>)[cue], SubtitlePresentation.Identity, _emptyFonts, width, height);
             }
 
             byte[] pixels = target.GetPixelBytes();
@@ -1004,7 +1168,7 @@ public class Win2DSubtitleRendererTests
             using (CanvasDrawingSession session = target.CreateDrawingSession())
             {
                 session.Clear(default(Color));
-                Win2DSubtitleLayer.DrawCues(session, device, (List<SubtitleCue>)[cue], presentation, width, height);
+                DrawCues(session, device, (List<SubtitleCue>)[cue], presentation, _emptyFonts, width, height);
             }
 
             (int left, int top, int right, int bottom) = InkBounds(target.GetPixelBytes(), width, height);
@@ -1061,7 +1225,7 @@ public class Win2DSubtitleRendererTests
             using (CanvasDrawingSession session = target.CreateDrawingSession())
             {
                 session.Clear(default(Color));
-                Win2DSubtitleLayer.DrawCues(session, device, (List<SubtitleCue>)[cue], presentation, width, height);
+                DrawCues(session, device, (List<SubtitleCue>)[cue], presentation, _emptyFonts, width, height);
             }
 
             (int left, int _, int right, int _) = InkBounds(target.GetPixelBytes(), width, height);
@@ -1140,7 +1304,7 @@ public class Win2DSubtitleRendererTests
         using (CanvasDrawingSession session = target.CreateDrawingSession())
         {
             session.Clear(default(Color));
-            Win2DSubtitleLayer.DrawCues(session, device, (List<SubtitleCue>)[cue], presentation, width, height);
+            DrawCues(session, device, (List<SubtitleCue>)[cue], presentation, _emptyFonts, width, height);
         }
 
         return InkBounds(target.GetPixelBytes(), width, height);
@@ -1185,7 +1349,7 @@ public class Win2DSubtitleRendererTests
             using (CanvasDrawingSession session = target.CreateDrawingSession())
             {
                 session.Clear(default(Color));
-                Win2DSubtitleLayer.DrawCues(session, device, (List<SubtitleCue>)[cue], presentation, width, height);
+                DrawCues(session, device, (List<SubtitleCue>)[cue], presentation, _emptyFonts, width, height);
             }
 
             (int left, int top, int right, int bottom) = InkBounds(target.GetPixelBytes(), width, height);
@@ -1234,7 +1398,7 @@ public class Win2DSubtitleRendererTests
             using (CanvasDrawingSession session = target.CreateDrawingSession())
             {
                 session.Clear(default(Color));
-                Win2DSubtitleLayer.DrawCues(session, device, (List<SubtitleCue>)[first, second], SubtitlePresentation.Identity, width, height);
+                DrawCues(session, device, (List<SubtitleCue>)[first, second], SubtitlePresentation.Identity, _emptyFonts, width, height);
             }
 
             byte[] pixels = target.GetPixelBytes();
@@ -1293,7 +1457,7 @@ public class Win2DSubtitleRendererTests
             using (CanvasDrawingSession session = target.CreateDrawingSession())
             {
                 session.Clear(default(Color));
-                Win2DSubtitleLayer.DrawCues(session, device, (List<SubtitleCue>)[first, second], presentation, width, height);
+                DrawCues(session, device, (List<SubtitleCue>)[first, second], presentation, _emptyFonts, width, height);
             }
 
             List<(int Top, int Bottom, int Left, int Right)> bands = InkBands(target.GetPixelBytes(), width, height);

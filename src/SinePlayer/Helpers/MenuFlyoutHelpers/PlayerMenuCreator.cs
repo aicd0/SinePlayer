@@ -14,12 +14,13 @@ using SinePlayer.Common.Actions.Providers;
 using SinePlayer.Common.HotKey;
 using SinePlayer.Common.Localization;
 using SinePlayer.Common.Playback.Core;
+using SinePlayer.Common.Storage;
 using SinePlayer.Common.Utils;
 using SinePlayer.Core.Playback.Abstractions;
 using SinePlayer.Core.Playback.Abstractions.Info;
 using SinePlayer.Core.Playback.Abstractions.Render;
-using SinePlayer.Core.Playback.Backends.Win2D;
 using SinePlayer.Core.Playback.Hosting;
+using SinePlayer.Core.Playback.Subtitle;
 using SinePlayer.Data.Models.Misc;
 using SinePlayer.Helpers.Misc;
 
@@ -603,6 +604,8 @@ internal static class PlayerMenuCreator
         List<PlaybackComponentOption> rendererOptions = [.. PlaybackComponents.GetSubtitleRendererOptions()];
         PlaybackComponentOption renderer = EnsureChoice(rendererOptions, settings.Subtitle.Renderer);
 
+        SubtitleFontSnapshot fontSnapshot = SubtitleFontFolder.FontSnapshot;
+
         return
         [
             new SubItemMenuFlyoutItemModel()
@@ -642,7 +645,7 @@ internal static class PlayerMenuCreator
             new SubItemMenuFlyoutItemModel()
             {
                 Text = StringResourceProvider.Instance.FontFamily,
-                Items = CreateChoiceItems(GetSubtitleFontFamilyOptions(), settings.Subtitle.Family, key =>
+                Items = CreateChoiceItems(GetSubtitleFontFamilyOptions(fontSnapshot), settings.Subtitle.Family, key =>
                 {
                     if (!string.Equals(settings.Subtitle.Family, key, StringComparison.Ordinal))
                     {
@@ -684,7 +687,7 @@ internal static class PlayerMenuCreator
             new SubItemMenuFlyoutItemModel()
             {
                 Text = StringResourceProvider.Instance.FontWeight,
-                Items = CreateChoiceItems(GetSubtitleFontWeightOptions(settings.Subtitle.Family), GetSubtitleFontWeightKey(settings.Subtitle.Weight), key =>
+                Items = CreateChoiceItems(GetSubtitleFontWeightOptions(fontSnapshot, settings.Subtitle.Family), GetSubtitleFontWeightKey(settings.Subtitle.Weight), key =>
                 {
                     int weight = int.Parse(key, CultureInfo.InvariantCulture);
                     if (settings.Subtitle.Weight != weight)
@@ -817,10 +820,10 @@ internal static class PlayerMenuCreator
         return items;
     }
 
-    private static List<PlaybackComponentOption> GetSubtitleFontFamilyOptions()
+    private static List<PlaybackComponentOption> GetSubtitleFontFamilyOptions(SubtitleFontSnapshot snapshot)
     {
         List<PlaybackComponentOption> options = [new(string.Empty, StringResourceProvider.Instance.Default)];
-        foreach (string family in SubtitleFonts.GetFamilies())
+        foreach (string family in snapshot.GetFamilies())
         {
             options.Add(new(family, family));
         }
@@ -845,10 +848,10 @@ internal static class PlayerMenuCreator
         return options;
     }
 
-    private static List<PlaybackComponentOption> GetSubtitleFontWeightOptions(string family)
+    private static List<PlaybackComponentOption> GetSubtitleFontWeightOptions(SubtitleFontSnapshot snapshot, string family)
     {
         List<PlaybackComponentOption> options = [];
-        foreach (int weight in SubtitleFonts.GetWeights(family))
+        foreach (int weight in snapshot.GetWeights(family))
         {
             string number = weight.ToString(CultureInfo.CurrentCulture);
             string label = weight == PlayerSession.DefaultSubtitleFontWeight ? $"{number} ({StringResourceProvider.Instance.Default})" : number;

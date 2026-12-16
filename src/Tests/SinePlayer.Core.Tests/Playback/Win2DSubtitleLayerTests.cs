@@ -7,6 +7,7 @@ using SinePlayer.Core.Common.ErrorHandling;
 using SinePlayer.Core.Playback.Abstractions.Info;
 using SinePlayer.Core.Playback.Abstractions.Render;
 using SinePlayer.Core.Playback.Backends.Win2D;
+using SinePlayer.Core.Playback.Subtitle;
 
 namespace SinePlayer.Core.Tests.Playback;
 
@@ -80,11 +81,11 @@ public class Win2DSubtitleLayerTests
     {
         SubtitleStreamInfo stream = new() { Index = 2, CodecId = "subrip" };
 
+        SubtitleFontCatalog.SetFontPaths([]);
         SubtitleRenderSetup setup = new()
         {
             Stream = stream,
             Attachments = [],
-            FontPaths = [],
             Target = target,
         };
         OperationResult configured = renderer.Configure(setup);

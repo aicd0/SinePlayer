@@ -3,6 +3,7 @@
 
 using System.Numerics;
 using System.Runtime.InteropServices;
+using System.Text.RegularExpressions;
 
 using Microsoft.Graphics.Canvas;
 using Microsoft.Graphics.Canvas.Geometry;
@@ -28,7 +29,7 @@ internal sealed partial class Win2DSubtitleLayer : IDisposable
 
     private const string TAG = nameof(Win2DSubtitleLayer);
 
-    private const ushort DefaultFontWeight = 400;
+    private const ushort DefaultFontWeight = SubtitleFontCatalog.DefaultFontWeight;
     private const float FontSizeFraction = 0.045f;
     private const float MinimumFontSize = 12.0f;
     private const float MaximumFontSize = 72.0f;
@@ -113,9 +114,10 @@ internal sealed partial class Win2DSubtitleLayer : IDisposable
 
     private readonly Lock _lock = new();
 
-    private readonly IVideoRenderTarget _target;
-    private readonly SubtitleSurface _surface;
+    private readonly IVideoRenderTarget? _target;
+    private readonly ISubtitleSurface _surface;
     private readonly OutlineCache _outlines = new();
+    private readonly TextFormatCache _formats = new();
     private readonly List<object> _participants = [];
     private readonly Dictionary<object, CueFrame> _frames = [];
     private bool _disposed;
@@ -127,8 +129,15 @@ internal sealed partial class Win2DSubtitleLayer : IDisposable
     private Win2DSubtitleLayer(IVideoRenderTarget target)
     {
         _target = target;
-        _surface = new SubtitleSurface();
-        _surface.BindTarget(target);
+        SubtitleSurface surface = new();
+        surface.BindTarget(target);
+        _surface = surface;
+    }
+
+    internal Win2DSubtitleLayer(ISubtitleSurface surface, object participant)
+    {
+        _surface = surface;
+        Add(participant);
     }
 
     #endregion
@@ -147,6 +156,7 @@ internal sealed partial class Win2DSubtitleLayer : IDisposable
             _disposed = true;
             _frames.Clear();
             _participants.Clear();
+            _formats.Dispose();
             _outlines.Dispose();
             _surface.Dispose();
         }
@@ -206,10 +216,21 @@ internal sealed partial class Win2DSubtitleLayer : IDisposable
 
         return _surface.DrawAndPresent((session, width, height) =>
         {
+            SubtitleFontSnapshot fonts = SubtitleFontCatalog.GetSnapshot();
             float[] taken = new float[3];
             foreach (CueFrame frame in frames)
             {
-                DrawCuesInto(session, device, frame.Cues, frame.Presentation, width, height, scale, taken, _outlines);
+                DrawCuesInto(
+                    session,
+                    device,
+                    frame.Cues,
+                    frame.Presentation,
+                    fonts,
+                    width, height,
+                    scale,
+                    taken,
+                    _formats,
+                    _outlines);
             }
         });
     }
@@ -218,13 +239,17 @@ internal sealed partial class Win2DSubtitleLayer : IDisposable
 
     #region Drawing
 
-    internal static void DrawCues(CanvasDrawingSession session, CanvasDevice device, IReadOnlyList<SubtitleCue> cues, SubtitlePresentation presentation, int width, int height, double scale = 1.0)
-    {
-        using OutlineCache outlines = new();
-        DrawCuesInto(session, device, cues, presentation, width, height, scale, new float[3], outlines);
-    }
-
-    private static void DrawCuesInto(CanvasDrawingSession session, CanvasDevice device, IReadOnlyList<SubtitleCue> cues, SubtitlePresentation presentation, int width, int height, double scale, float[] taken, OutlineCache outlines)
+    private static void DrawCuesInto(
+        CanvasDrawingSession session,
+        CanvasDevice device,
+        IReadOnlyList<SubtitleCue> cues,
+        SubtitlePresentation presentation,
+        SubtitleFontSnapshot fonts,
+        int width, int height,
+        double scale,
+        float[] taken,
+        TextFormatCache formats,
+        OutlineCache outlines)
     {
         if (cues.Count == 0 || width <= 0 || height <= 0)
         {
@@ -252,20 +277,7 @@ internal sealed partial class Win2DSubtitleLayer : IDisposable
         float gap = fontSize * StackGapFraction;
         SubtitleArea safe = SafeAreaOf(presentation, scale, width, height);
 
-        // How much of each band is taken, by the alignment's row: bottom, middle, top. Several events can be up at once —
-        // the same speaker's two lines, or a sign beside dialogue — and they share a band far more often than not. Each is
-        // moved away from the edge its alignment names by what is already there, so they stack instead of landing on the
-        // very spot the one before them took. The bands are handed in, so the renderers sharing a layer take room from one
-        // another rather than each starting at the edge.
-
-        using CanvasTextFormat format = new()
-        {
-            FontFamily = string.IsNullOrEmpty(presentation.FontFamily) ? SubtitleFonts.DefaultFontFamily : presentation.FontFamily,
-            FontSize = fontSize,
-            FontStyle = presentation.FontStyle,
-            FontWeight = presentation.FontWeight.Weight > 0 ? presentation.FontWeight : new FontWeight { Weight = DefaultFontWeight },
-            WordWrapping = CanvasWordWrapping.NoWrap,
-        };
+        FontWeight fontWeight = presentation.FontWeight.Weight > 0 ? presentation.FontWeight : new FontWeight { Weight = DefaultFontWeight };
 
         // Opacity is the whole drawing's, not each part's: a layer fades the words and their border together, and a cue that
         // overlaps another does not show through it because both were faded before they met.
@@ -294,15 +306,30 @@ internal sealed partial class Win2DSubtitleLayer : IDisposable
 
             // The alignment is the line's, not the block's: the layout is given the width of its widest line, so a line
             // shorter than that is set against the side the column names instead of all of them sharing one edge.
-            format.HorizontalAlignment = column switch
+            CanvasHorizontalAlignment horizontalAlignment = column switch
             {
                 0 => CanvasHorizontalAlignment.Left,
                 2 => CanvasHorizontalAlignment.Right,
                 _ => CanvasHorizontalAlignment.Center,
             };
 
-            float blockWidth = MeasureBlockWidth(device, body, format, width, height);
-            using CanvasTextLayout layout = new(device, body, format, blockWidth, height);
+            TextLayoutRequest request = new()
+            {
+                Device = device,
+                Fonts = fonts,
+                Presentation = presentation,
+                Weight = fontWeight,
+                FontSize = fontSize,
+                Alignment = horizontalAlignment,
+                Body = body,
+                Width = width,
+                Height = height,
+            };
+            using CanvasTextLayout? layout = formats.CreateLayout(request, out CanvasTextFormat? format, out float blockWidth);
+            if (layout is null || format is null)
+            {
+                continue;
+            }
 
             Vector2 origin = Anchor(layout, row, column, width, height, margin);
 
@@ -321,7 +348,8 @@ internal sealed partial class Win2DSubtitleLayer : IDisposable
             // leaves the words another chain stacks in the same band exactly where they were.
             origin = KeepInsideArea(kept + new Vector2((float)(presentation.OffsetX * scale), (float)(presentation.OffsetY * scale)), layout.LayoutBounds.Width, layout.LayoutBounds.Height, safe);
 
-            CanvasGeometry? outline = presentation.OutlineWidth > 0.0 ? outlines.Get(device, body, format, blockWidth, height) : null;
+            CanvasGeometry? outline = presentation.OutlineWidth > 0.0 ?
+                outlines.Get(device, fonts, body, format, blockWidth, height) : null;
 
             // The stroke runs down the middle of the glyph's edge, so half of it would be covered by the words. Twice the
             // width is drawn and the words fill over the inner half, which leaves the border growing outwards by exactly
@@ -429,6 +457,242 @@ internal sealed partial class Win2DSubtitleLayer : IDisposable
 
     #endregion
 
+    #region Text format
+
+    [GeneratedRegex(@"(?:%[89A-Fa-f][0-9A-Fa-f])+", RegexOptions.Compiled)]
+    private static partial Regex NonAsciiEscapePattern { get; }
+
+    internal static string? ResolveExternalFontFamily(SubtitleFontSnapshot fonts, SubtitlePresentation presentation, int weight)
+    {
+        if (fonts.ResolveFace(presentation.FontFamily, weight, presentation.FontStyle) is not { } face)
+        {
+            return null;
+        }
+
+        try
+        {
+            // Win2D reads a font family string as "URI#Family", so the file path is an absolute URI and the family
+            // follows the separator. Win2D hands the URI to StorageFile.GetFileFromPathAsync, which rejects
+            // percent-encoded non-ASCII path bytes on some builds (UNABLE_TO_MASK_PATH), so only those escapes are
+            // decoded; ASCII escapes such as %23 for '#' still protect the separator.
+            string uri = NonAsciiEscapePattern.Replace(new Uri(face.FilePath).AbsoluteUri, match => Uri.UnescapeDataString(match.Value));
+            return $"{uri}#{face.FamilyName}";
+        }
+        catch (UriFormatException ex)
+        {
+            Logger.E(TAG, $"The font file '{face.FilePath}' could not be turned into a URI", ex);
+            return null;
+        }
+    }
+
+    private readonly record struct TextLayoutRequest
+    {
+        public required CanvasDevice Device { get; init; }
+        public required SubtitleFontSnapshot Fonts { get; init; }
+        public required SubtitlePresentation Presentation { get; init; }
+        public required FontWeight Weight { get; init; }
+        public required float FontSize { get; init; }
+        public required CanvasHorizontalAlignment Alignment { get; init; }
+        public required string Body { get; init; }
+        public required int Width { get; init; }
+        public required int Height { get; init; }
+    }
+
+    private sealed partial class TextFormatCache : IDisposable
+    {
+        private const int Limit = 64;
+
+        private readonly Dictionary<TextFormatKey, TextFormatEntry> _formats = [];
+        private CanvasDevice? _device;
+
+        internal CanvasTextLayout? CreateLayout(TextLayoutRequest request, out CanvasTextFormat? format, out float blockWidth)
+        {
+            format = null;
+            blockWidth = 1.0f;
+
+            if (_device != request.Device)
+            {
+                Clear();
+                _device = request.Device;
+            }
+
+            TextFormatKey key = new()
+            {
+                Fonts = request.Fonts,
+                Family = request.Presentation.FontFamily ?? string.Empty,
+                Weight = request.Weight.Weight,
+                Style = (int)request.Presentation.FontStyle,
+                Size = request.FontSize,
+                Alignment = (int)request.Alignment,
+            };
+            if (_formats.TryGetValue(key, out TextFormatEntry? entry))
+            {
+                if (entry.Format is null)
+                {
+                    return null;
+                }
+
+                CanvasTextLayout? cachedLayout = TryCreateLayout(request, entry.Format, out blockWidth);
+                if (cachedLayout is not null)
+                {
+                    format = entry.Format;
+                    return cachedLayout;
+                }
+
+                if (entry.NextIndex < entry.Candidates.Length)
+                {
+                    return TryCreateWithFallbacks(request, key, entry.Format, entry.Candidates, entry.NextIndex, out format, out blockWidth);
+                }
+
+                // The cached format itself works for its own cue; one other cue's layout failing does not retire it.
+                return null;
+            }
+
+            if (_formats.Count >= Limit)
+            {
+                Clear();
+            }
+
+            string[] candidates = BuildCandidates(request);
+            return TryCreateWithFallbacks(request, key, null, candidates, 0, out format, out blockWidth);
+        }
+
+        public void Dispose()
+        {
+            Clear();
+        }
+
+        private CanvasTextLayout? TryCreateWithFallbacks(
+            TextLayoutRequest request,
+            TextFormatKey key,
+            CanvasTextFormat? previousFormat,
+            string[] candidates,
+            int startIndex,
+            out CanvasTextFormat? format,
+            out float blockWidth)
+        {
+            format = null;
+            blockWidth = 1.0f;
+
+            for (int i = startIndex; i < candidates.Length; i++)
+            {
+                CanvasTextFormat? candidateFormat = TryCreateFormat(candidates[i], key);
+                if (candidateFormat is null)
+                {
+                    continue;
+                }
+
+                CanvasTextLayout? candidateLayout = TryCreateLayout(request, candidateFormat, out float candidateWidth);
+                if (candidateLayout is null)
+                {
+                    candidateFormat.Dispose();
+                    continue;
+                }
+
+                _formats[key] = new TextFormatEntry(candidateFormat, candidates, i + 1);
+                previousFormat?.Dispose();
+                format = candidateFormat;
+                blockWidth = candidateWidth;
+                return candidateLayout;
+            }
+
+            if (previousFormat is null)
+            {
+                // Nothing could realize this request at all, so remember the failure instead of retrying it every frame.
+                _formats[key] = new TextFormatEntry(null, candidates, candidates.Length);
+            }
+
+            return null;
+        }
+
+        private static string[] BuildCandidates(TextLayoutRequest request)
+        {
+            string requestedFamily = string.IsNullOrEmpty(request.Presentation.FontFamily) ? SubtitleFontCatalog.DefaultFontFamily : request.Presentation.FontFamily;
+            List<string> candidates = [];
+            if (ResolveExternalFontFamily(request.Fonts, request.Presentation, request.Weight.Weight) is { } externalFamily)
+            {
+                candidates.Add(externalFamily);
+            }
+
+            if (!candidates.Contains(requestedFamily, StringComparer.OrdinalIgnoreCase))
+            {
+                candidates.Add(requestedFamily);
+            }
+
+            if (!candidates.Contains(SubtitleFontCatalog.DefaultFontFamily, StringComparer.OrdinalIgnoreCase))
+            {
+                candidates.Add(SubtitleFontCatalog.DefaultFontFamily);
+            }
+
+            return [.. candidates];
+        }
+
+        private static CanvasTextFormat? TryCreateFormat(string family, TextFormatKey key)
+        {
+            CanvasTextFormat? format = null;
+            try
+            {
+                format = new CanvasTextFormat
+                {
+                    FontFamily = family,
+                    FontSize = key.Size,
+                    FontStyle = (FontStyle)key.Style,
+                    FontWeight = new FontWeight { Weight = key.Weight },
+                    HorizontalAlignment = (CanvasHorizontalAlignment)key.Alignment,
+                    WordWrapping = CanvasWordWrapping.NoWrap
+                };
+                return format;
+            }
+            catch (Exception ex)
+            {
+                format?.Dispose();
+                Logger.E(TAG, $"The text format '{family}' could not be created", ex);
+                return null;
+            }
+        }
+
+        private static CanvasTextLayout? TryCreateLayout(TextLayoutRequest request, CanvasTextFormat format, out float blockWidth)
+        {
+            blockWidth = 1.0f;
+            try
+            {
+                float measuredWidth = MeasureBlockWidth(request.Device, request.Body, format, request.Width, request.Height);
+                CanvasTextLayout layout = new(request.Device, request.Body, format, measuredWidth, request.Height);
+                blockWidth = measuredWidth;
+                return layout;
+            }
+            catch (Exception ex)
+            {
+                Logger.E(TAG, "The layout of a cue could not be built", ex);
+                return null;
+            }
+        }
+
+        private void Clear()
+        {
+            foreach (TextFormatEntry entry in _formats.Values)
+            {
+                entry.Format?.Dispose();
+            }
+
+            _formats.Clear();
+        }
+
+        private readonly record struct TextFormatKey
+        {
+            public required SubtitleFontSnapshot Fonts { get; init; }
+            public required string Family { get; init; }
+            public required ushort Weight { get; init; }
+            public required int Style { get; init; }
+            public required float Size { get; init; }
+            public required int Alignment { get; init; }
+        }
+
+        private sealed record TextFormatEntry(CanvasTextFormat? Format, string[] Candidates, int NextIndex);
+    }
+
+    #endregion
+
     #region Outline
 
     private static readonly Color DefaultTextColor = Color.FromArgb(255, 255, 255, 255);
@@ -443,7 +707,12 @@ internal sealed partial class Win2DSubtitleLayer : IDisposable
         private readonly Dictionary<OutlineKey, CanvasGeometry> _outlines = [];
         private CanvasDevice? _device;
 
-        internal CanvasGeometry? Get(CanvasDevice device, string body, CanvasTextFormat format, float width, int height)
+        internal CanvasGeometry? Get(
+            CanvasDevice device,
+            SubtitleFontSnapshot fonts,
+            string body,
+            CanvasTextFormat format,
+            float width, int height)
         {
             if (_device != device)
             {
@@ -451,7 +720,18 @@ internal sealed partial class Win2DSubtitleLayer : IDisposable
                 _device = device;
             }
 
-            OutlineKey key = new(body, format.FontFamily, format.FontSize, (int)format.FontStyle, format.FontWeight.Weight, (int)format.HorizontalAlignment, width, height);
+            OutlineKey key = new()
+            {
+                Fonts = fonts,
+                Text = body,
+                Family = format.FontFamily,
+                Size = format.FontSize,
+                Style = (int)format.FontStyle,
+                Weight = format.FontWeight.Weight,
+                Alignment = (int)format.HorizontalAlignment,
+                Width = width,
+                Height = height,
+            };
             if (_outlines.TryGetValue(key, out CanvasGeometry? cached))
             {
                 return cached;
@@ -491,11 +771,18 @@ internal sealed partial class Win2DSubtitleLayer : IDisposable
             _outlines.Clear();
         }
 
-        /// <summary>
-        /// What shapes one cue's outline: the words, the style they are drawn in at the size of the surface, and the side they
-        /// are aligned to — which moves the glyphs inside the box and so moves the outline with them.
-        /// </summary>
-        private readonly record struct OutlineKey(string Text, string Family, float Size, int Style, ushort Weight, int Alignment, float Width, int Height);
+        private readonly record struct OutlineKey
+        {
+            public required SubtitleFontSnapshot Fonts { get; init; }
+            public required string Text { get; init; }
+            public required string Family { get; init; }
+            public required float Size { get; init; }
+            public required int Style { get; init; }
+            public required ushort Weight { get; init; }
+            public required int Alignment { get; init; }
+            public required float Width { get; init; }
+            public required float Height { get; init; }
+        }
     }
 
     #endregion
