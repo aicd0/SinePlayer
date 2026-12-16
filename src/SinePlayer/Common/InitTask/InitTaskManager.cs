@@ -14,6 +14,7 @@ using SinePlayer.Common.Localization;
 using SinePlayer.Common.Misc;
 using SinePlayer.Common.Plugins;
 using SinePlayer.Common.Services;
+using SinePlayer.Common.Storage;
 using SinePlayer.Core.Common.AppEnvironment;
 using SinePlayer.Core.Common.DebugTools;
 using SinePlayer.Core.Common.ServiceManagement;
@@ -137,6 +138,7 @@ internal class InitTaskManager
         Logger.Initialize();
         ImageLoader.Initialize(Path.Combine(StorageLocation.LocalCacheFolderPath, "ImageCache"), clear: false);
         ImageLoader.SetMemoryCacheCapacity(AppSettingsModel.ImageMemoryCacheCapacity);
+        SubtitleFontFolder.Initialize();
         FocusTracker.Initialize();
         PluginManager.Instance.LoadPlugins();
     }

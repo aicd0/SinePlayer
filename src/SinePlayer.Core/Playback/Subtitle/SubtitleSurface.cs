@@ -8,7 +8,7 @@ using SinePlayer.Core.Playback.Abstractions.Render;
 
 namespace SinePlayer.Core.Playback.Subtitle;
 
-internal sealed partial class SubtitleSurface : IDisposable
+internal sealed partial class SubtitleSurface : ISubtitleSurface
 {
     private bool _disposed;
     private volatile int _preparedWidth;
@@ -20,9 +20,9 @@ internal sealed partial class SubtitleSurface : IDisposable
 
     internal int Height => _preparedHeight;
 
-    internal double CompositionScale => _compositor?.CompositionScale ?? 1.0;
+    public double CompositionScale => _compositor?.CompositionScale ?? 1.0;
 
-    internal CanvasDevice? CanvasDevice
+    public CanvasDevice? CanvasDevice
     {
         get
         {
@@ -51,27 +51,7 @@ internal sealed partial class SubtitleSurface : IDisposable
         }
     }
 
-    internal void BindTarget(IVideoRenderTarget target)
-    {
-        if (_target == target)
-        {
-            return;
-        }
-
-        if (_compositor is { } previous)
-        {
-            previous.RemoveLayer(this);
-            previous.Release();
-            _compositor = null;
-        }
-
-        _target = target;
-        var compositor = SubtitleCompositor.Acquire(target);
-        _compositor = compositor;
-        compositor.AddLayer(this);
-    }
-
-    internal OperationResult EnsureSurface()
+    public OperationResult EnsureSurface()
     {
         SubtitleCompositor? compositor = _compositor;
         if (compositor is null)
@@ -91,12 +71,12 @@ internal sealed partial class SubtitleSurface : IDisposable
         return prepared;
     }
 
-    internal void SetOrder(int order)
+    public void SetOrder(int order)
     {
         _compositor?.SetLayerOrder(this, order);
     }
 
-    internal OperationResult DrawAndPresent(Action<CanvasDrawingSession, int, int> draw)
+    public OperationResult DrawAndPresent(Action<CanvasDrawingSession, int, int> draw)
     {
         SubtitleCompositor? compositor = _compositor;
         if (compositor is null)
@@ -105,5 +85,25 @@ internal sealed partial class SubtitleSurface : IDisposable
         }
 
         return compositor.Render(this, draw);
+    }
+
+    internal void BindTarget(IVideoRenderTarget target)
+    {
+        if (_target == target)
+        {
+            return;
+        }
+
+        if (_compositor is { } previous)
+        {
+            previous.RemoveLayer(this);
+            previous.Release();
+            _compositor = null;
+        }
+
+        _target = target;
+        var compositor = SubtitleCompositor.Acquire(target);
+        _compositor = compositor;
+        compositor.AddLayer(this);
     }
 }

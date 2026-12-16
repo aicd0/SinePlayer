@@ -121,7 +121,6 @@ public class PublicSurfaceTests
         "SinePlayer.Core.Playback.Backends.Wasapi.WasapiAudioEndpoint",
         "SinePlayer.Core.Playback.Backends.Wasapi.WasapiAudioEndpoints",
         "SinePlayer.Core.Playback.Backends.Wasapi.WasapiAudioRendererFactory",
-        "SinePlayer.Core.Playback.Backends.Win2D.SubtitleFonts",
         "SinePlayer.Core.Playback.Backends.Win2D.Win2DSubtitleRendererFactory",
         "SinePlayer.Core.Playback.Hosting.AudioFilterChain",
         "SinePlayer.Core.Playback.Hosting.AudioSpeedAlgorithm",
@@ -138,6 +137,8 @@ public class PublicSurfaceTests
         "SinePlayer.Core.Playback.Selection.SubtitleComponentResolver",
         "SinePlayer.Core.Playback.Selection.VideoComponentResolver",
         "SinePlayer.Core.Playback.Selection.VideoPreferences",
+        "SinePlayer.Core.Playback.Subtitle.SubtitleFontCatalog",
+        "SinePlayer.Core.Playback.Subtitle.SubtitleFontSnapshot",
         "SinePlayer.Core.Playback.Thumbnails.MediaThumbnail",
         "SinePlayer.Core.Playback.Thumbnails.MediaThumbnailExtractor",
     ];

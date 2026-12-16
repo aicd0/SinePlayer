@@ -11,7 +11,5 @@ public readonly record struct SubtitleRenderSetup
 
     public required IReadOnlyList<MediaAttachment> Attachments { get; init; }
 
-    public required IReadOnlyList<string> FontPaths { get; init; }
-
     public required IVideoRenderTarget Target { get; init; }
 }

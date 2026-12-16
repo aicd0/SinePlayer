@@ -5,24 +5,32 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using System.Threading;
 using System.Threading.Tasks;
 
 using SinePlayer.Core.Common.DebugTools;
 using SinePlayer.Core.Common.ErrorHandling;
+using SinePlayer.Core.Common.Lifecycle;
 using SinePlayer.Core.Common.Storage;
 using SinePlayer.Core.Common.Threading;
+using SinePlayer.Core.Playback.Subtitle;
 using SinePlayer.Data.Models.Misc;
 
 namespace SinePlayer.Common.Storage;
 
-/// <summary>
-/// The fonts kept outside the media files: a folder the user imports them into, the subfolders they group them in, and
-/// the ones they turned on. The paths of the turned-on files are what a subtitle chain is given, so what the settings
-/// page writes and what a subtitle is drawn with are one set rather than two that have to agree.
-/// </summary>
 internal static class SubtitleFontFolder
 {
     private const string TAG = nameof(SubtitleFontFolder);
+
+    private static readonly Lock _refreshLock = new();
+    private static bool _isRefreshing = false;
+    private static bool _isRefreshPending = false;
+    private static bool _snapshotRequested = false;
+
+    private static readonly SubtitleFontSnapshot _emptySnapshot = SubtitleFontCatalog.EmptySnapshot;
+    private static SubtitleFontSnapshot _lastEmittedSnapshot = _emptySnapshot;
+    private static readonly MutableLiveData<SubtitleFontSnapshot> _fontsChangedLiveData = new(_emptySnapshot);
+    public static ILiveData<SubtitleFontSnapshot> FontsChangedLiveData => _fontsChangedLiveData;
 
     private static readonly IReadOnlySet<string> _supportedExtensions = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
     {
@@ -35,7 +43,21 @@ internal static class SubtitleFontFolder
 
     public static string FolderPath => Path.Combine(StorageLocation.LocalFolderPath, "Fonts");
 
-    public static OperationResult EnsureExists()
+    public static SubtitleFontSnapshot FontSnapshot
+    {
+        get
+        {
+            RequestSnapshot(refresh: false);
+            return _fontsChangedLiveData.Value;
+        }
+    }
+
+    public static void Initialize()
+    {
+        SubtitleFontCatalog.SetFontPaths(GetEnabledPaths());
+    }
+
+    public static OperationResult EnsureFolder()
     {
         string folderPath = FolderPath;
         try
@@ -50,11 +72,26 @@ internal static class SubtitleFontFolder
         return OperationResult.Success();
     }
 
-    /// <summary>
-    /// The fonts in the folder and in its subfolders, each with whether it is turned on, ordered by relative path. A
-    /// folder that is not there holds none, and one that cannot be read is left out rather than taking the rest with it.
-    /// </summary>
-    public static IReadOnlyList<SubtitleFontFile> ReadFiles()
+    public static Task<OperationResult> Import(IReadOnlyList<string> sourcePaths)
+    {
+        return TaskDispatcher.LongRunningThreadPool.Submit(() =>
+        {
+            OperationResult result = Import(sourcePaths, out bool changed);
+            if (changed)
+            {
+                RequestSnapshot(refresh: true);
+            }
+
+            return result;
+        });
+    }
+
+    public static void RequestFontSnapshot()
+    {
+        RequestSnapshot(refresh: false);
+    }
+
+    public static IReadOnlyList<SubtitleFontFile> GetFontFiles()
     {
         string folderPath = FolderPath;
         if (!Directory.Exists(folderPath))
@@ -69,28 +106,8 @@ internal static class SubtitleFontFolder
         return files;
     }
 
-    /// <summary>The files the renderer is to be given, in the order they are read, which is the order of their priority.</summary>
-    public static IReadOnlyList<string> ReadEnabledPaths()
+    public static void SetEnabledPaths(IReadOnlyList<string> relativePaths, bool enabled)
     {
-        List<string> paths = [];
-        foreach (SubtitleFontFile file in ReadFiles())
-        {
-            if (file.IsEnabled)
-            {
-                paths.Add(file.Path);
-            }
-        }
-
-        return paths;
-    }
-
-    /// <summary>
-    /// Turns fonts on or off. Only the relative path is remembered, so the folder remains the record of which files there
-    /// are: one that is renamed, moved or removed is simply no longer enabled.
-    /// </summary>
-    public static void SetEnabled(IReadOnlyList<string> relativePaths, bool enabled)
-    {
-        ArgumentNullException.ThrowIfNull(relativePaths);
         if (relativePaths.Count == 0)
         {
             return;
@@ -115,18 +132,88 @@ internal static class SubtitleFontFolder
         }
 
         AppSettingsModel.EnabledFonts = [.. names.OrderBy(name => name, StringComparer.OrdinalIgnoreCase)];
+        RequestSnapshot(refresh: true);
     }
 
-    /// <summary>Copies the picked files into the fonts folder itself, replacing a file of the same name.</summary>
-    public static Task<OperationResult> ImportAsync(IReadOnlyList<string> sourcePaths)
+    private static void RequestSnapshot(bool refresh)
     {
-        ArgumentNullException.ThrowIfNull(sourcePaths);
-        return TaskDispatcher.LongRunningThreadPool.Submit(() => Import(sourcePaths));
+        bool shouldStartWorker;
+        lock (_refreshLock)
+        {
+            if (!refresh && _snapshotRequested)
+            {
+                return;
+            }
+
+            _snapshotRequested = true;
+            _isRefreshPending = true;
+            shouldStartWorker = !_isRefreshing;
+            if (shouldStartWorker)
+            {
+                _isRefreshing = true;
+            }
+        }
+
+        if (shouldStartWorker)
+        {
+            TaskDispatcher.LongRunningThreadPool.Submit(RefreshSnapshotWorker);
+        }
     }
 
-    private static OperationResult Import(IReadOnlyList<string> sourcePaths)
+    private static void RefreshSnapshotWorker()
     {
-        OperationResult created = EnsureExists();
+        while (true)
+        {
+            lock (_refreshLock)
+            {
+                if (!_isRefreshPending)
+                {
+                    _isRefreshing = false;
+                    return;
+                }
+
+                _isRefreshPending = false;
+            }
+
+            SubtitleFontCatalog.SetFontPaths(GetEnabledPaths());
+            SubtitleFontSnapshot snapshot = SubtitleFontCatalog.GetSnapshot();
+
+            lock (_refreshLock)
+            {
+                if (_isRefreshPending)
+                {
+                    continue;
+                }
+
+                if (_lastEmittedSnapshot == snapshot)
+                {
+                    continue;
+                }
+
+                _lastEmittedSnapshot = snapshot;
+                _fontsChangedLiveData.Emit(snapshot);
+            }
+        }
+    }
+
+    private static IReadOnlyList<string> GetEnabledPaths()
+    {
+        List<string> paths = [];
+        foreach (SubtitleFontFile file in GetFontFiles())
+        {
+            if (file.IsEnabled)
+            {
+                paths.Add(file.Path);
+            }
+        }
+
+        return paths;
+    }
+
+    private static OperationResult Import(IReadOnlyList<string> sourcePaths, out bool changed)
+    {
+        changed = false;
+        OperationResult created = EnsureFolder();
         if (!created.IsSuccessful)
         {
             return created;
@@ -151,6 +238,7 @@ internal static class SubtitleFontFolder
             try
             {
                 File.Copy(sourcePath, destinationPath, overwrite: true);
+                changed = true;
             }
             catch (Exception ex)
             {

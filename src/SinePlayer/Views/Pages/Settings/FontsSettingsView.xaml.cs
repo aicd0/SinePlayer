@@ -61,7 +61,7 @@ internal sealed partial class FontsSettingsView : BaseUserControl
                 return;
             }
 
-            OperationResult imported = await SubtitleFontFolder.ImportAsync((List<string>)[.. files.Select(file => file.Path)]);
+            OperationResult imported = await SubtitleFontFolder.Import((List<string>)[.. files.Select(file => file.Path)]);
 
             // A partial import is still an import: the tree has to show what did arrive, and the error says what did not.
             UpdateFonts();
@@ -80,7 +80,7 @@ internal sealed partial class FontsSettingsView : BaseUserControl
 
     private static async Task<OperationResult> OpenFontsFolder()
     {
-        OperationResult created = SubtitleFontFolder.EnsureExists();
+        OperationResult created = SubtitleFontFolder.EnsureFolder();
         if (!created.IsSuccessful)
         {
             return created;
@@ -101,7 +101,7 @@ internal sealed partial class FontsSettingsView : BaseUserControl
 
     private void UpdateFonts()
     {
-        IReadOnlyList<SubtitleFontFile> files = SubtitleFontFolder.ReadFiles();
+        IReadOnlyList<SubtitleFontFile> files = SubtitleFontFolder.GetFontFiles();
 
         bool previous = _syncing;
         _syncing = true;
@@ -274,8 +274,8 @@ internal sealed partial class FontsSettingsView : BaseUserControl
             return;
         }
 
-        SubtitleFontFolder.SetEnabled(added, true);
-        SubtitleFontFolder.SetEnabled(removed, false);
+        SubtitleFontFolder.SetEnabledPaths(added, true);
+        SubtitleFontFolder.SetEnabledPaths(removed, false);
         _persisted.Clear();
         _persisted.UnionWith(_enabled);
     }

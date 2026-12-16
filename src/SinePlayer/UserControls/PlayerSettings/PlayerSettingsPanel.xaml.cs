@@ -16,6 +16,7 @@ using SinePlayer.Common.BaseUI.PageAbilities;
 using SinePlayer.Common.Constants;
 using SinePlayer.Common.Localization;
 using SinePlayer.Common.Playback.Core;
+using SinePlayer.Common.Storage;
 using SinePlayer.Core.Common.Lifecycle;
 using SinePlayer.Core.Common.Utils;
 using SinePlayer.Core.Playback.Abstractions;
@@ -23,8 +24,8 @@ using SinePlayer.Core.Playback.Abstractions.Info;
 using SinePlayer.Core.Playback.Abstractions.Render;
 using SinePlayer.Core.Playback.Abstractions.Source;
 using SinePlayer.Core.Playback.Backends.Remix;
-using SinePlayer.Core.Playback.Backends.Win2D;
 using SinePlayer.Core.Playback.Hosting;
+using SinePlayer.Core.Playback.Subtitle;
 using SinePlayer.Data.Database;
 using SinePlayer.Data.Models.Media;
 using SinePlayer.Data.Models.Misc;
@@ -271,12 +272,26 @@ internal sealed partial class PlayerSettingsPanel : BaseUserControl
         {
             PublishBehavior = LiveDataPublishBehavior.ResumeOnly,
         };
+        ObserveOptions stickyOptions = new()
+        {
+            Sticky = true,
+            PublishBehavior = LiveDataPublishBehavior.ResumeOnly,
+        };
 
         ViewModel.SettingsChangedLiveData.Observe(this, _ =>
         {
             UpdateUI();
             DispatchDataChangeEvent();
         }, options);
+
+        SubtitleFontFolder.RequestFontSnapshot();
+        SubtitleFontFolder.FontsChangedLiveData.Observe(this, _ =>
+        {
+            if (_media is not null)
+            {
+                UpdateUI();
+            }
+        }, stickyOptions);
     }
 
     #endregion
@@ -633,6 +648,7 @@ internal sealed partial class PlayerSettingsPanel : BaseUserControl
     private readonly List<MixSliderEntry> _mixSliders = [];
     private ChannelLayout? _mixLayout;
     private RemixLevelSet? _mixSet;
+    private SubtitleFontSnapshot? _fontSnapshot;
 
     private void UpdateUI()
     {
@@ -2001,10 +2017,14 @@ internal sealed partial class PlayerSettingsPanel : BaseUserControl
             return -1;
         }
 
-        if (SubtitleFontFamilyComboBox.Items.Count == 0)
+        SubtitleFontSnapshot snapshot = SubtitleFontFolder.FontSnapshot;
+        if (_fontSnapshot != snapshot || SubtitleFontFamilyComboBox.Items.Count == 0)
         {
+            _fontSnapshot = snapshot;
+            _subtitleFontWeightFamily = null;
+            SubtitleFontFamilyComboBox.Items.Clear();
             SubtitleFontFamilyComboBox.Items.Add(new ComboBoxItem { Content = StringResource.Default, Tag = string.Empty });
-            foreach (string family in SubtitleFonts.GetFamilies())
+            foreach (string family in snapshot.GetFamilies())
             {
                 SubtitleFontFamilyComboBox.Items.Add(new ComboBoxItem { Content = family, Tag = family });
             }
@@ -2146,7 +2166,7 @@ internal sealed partial class PlayerSettingsPanel : BaseUserControl
         {
             _subtitleFontWeightFamily = settings.Subtitle.Family;
             SubtitleFontWeightComboBox.Items.Clear();
-            foreach (int weight in SubtitleFonts.GetWeights(settings.Subtitle.Family))
+            foreach (int weight in SubtitleFontFolder.FontSnapshot.GetWeights(settings.Subtitle.Family))
             {
                 SubtitleFontWeightComboBox.Items.Add(new ComboBoxItem { Content = FormatSubtitleFontWeight(weight), Tag = weight });
             }

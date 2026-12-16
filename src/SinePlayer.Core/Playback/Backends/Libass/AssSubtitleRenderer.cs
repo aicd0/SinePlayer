@@ -34,7 +34,7 @@ internal sealed partial class AssSubtitleRenderer : ISubtitleRenderer
     private IntPtr _track;
 
     private List<MediaAttachment> _attachments = [];
-    private string[] _fontPaths = [];
+    private SubtitleFontSnapshot? _fontSnapshot;
     private bool _fontsConfigured;
     private bool _externalFontsAdded;
 
@@ -75,7 +75,8 @@ internal sealed partial class AssSubtitleRenderer : ISubtitleRenderer
             ReleaseTrack();
         }
 
-        if (!IsSameConfiguration(setup.Attachments, setup.FontPaths))
+        SubtitleFontSnapshot fontSnapshot = SubtitleFontCatalog.GetSnapshot();
+        if (!IsSameConfiguration(setup.Attachments, fontSnapshot))
         {
             // libass takes the fonts it is given when its font provider is built, once, as the renderer is created: a setup that
             // does not match the one this renderer holds means a renderer built for a different file or a different choice of
@@ -84,7 +85,7 @@ internal sealed partial class AssSubtitleRenderer : ISubtitleRenderer
         }
 
         _attachments = [.. setup.Attachments];
-        _fontPaths = [.. setup.FontPaths];
+        _fontSnapshot = fontSnapshot;
         _header = setup.Stream.ScriptHeader;
         _surface.BindTarget(setup.Target);
 
@@ -235,7 +236,7 @@ internal sealed partial class AssSubtitleRenderer : ISubtitleRenderer
         _fontsConfigured = false;
         _externalFontsAdded = false;
         _attachments = [];
-        _fontPaths = [];
+        _fontSnapshot = null;
     }
 
     /// <summary>
@@ -381,11 +382,6 @@ internal sealed partial class AssSubtitleRenderer : ISubtitleRenderer
 
     #region Fonts
 
-    /// <summary>
-    /// Hands libass the fonts the file carries, before it builds the font provider that will look them up: a font added
-    /// afterwards is one the provider never saw. The font a script asks for is the family inside the file, not the name it
-    /// is attached under, which is why the bytes matter rather than the name.
-    /// </summary>
     private void AddAttachedFonts()
     {
         // A script may carry its own fonts in its [Fonts] section, which is the other half of "the file has what it needs".
@@ -425,13 +421,13 @@ internal sealed partial class AssSubtitleRenderer : ISubtitleRenderer
         }
 
         _externalFontsAdded = true;
-        if (_fontPaths.Length == 0)
+        if (_fontSnapshot is not { } snapshot || snapshot.ExternalFontPaths.Count == 0)
         {
             return;
         }
 
         int added = 0;
-        foreach (string path in _fontPaths)
+        foreach (string path in snapshot.ExternalFontPaths)
         {
             string name = Path.GetFileName(path);
             try
@@ -468,7 +464,7 @@ internal sealed partial class AssSubtitleRenderer : ISubtitleRenderer
     }
 
     /// <summary>Whether the renderer holds exactly the fonts it was built with, which is what makes it reusable.</summary>
-    private bool IsSameConfiguration(IReadOnlyList<MediaAttachment> attachments, IReadOnlyList<string> fontPaths)
+    private bool IsSameConfiguration(IReadOnlyList<MediaAttachment> attachments, SubtitleFontSnapshot fontSnapshot)
     {
         if (!_fontsConfigured)
         {
@@ -476,7 +472,7 @@ internal sealed partial class AssSubtitleRenderer : ISubtitleRenderer
             return true;
         }
 
-        if (_attachments.Count != attachments.Count || _fontPaths.Length != fontPaths.Count)
+        if (_attachments.Count != attachments.Count || _fontSnapshot != fontSnapshot)
         {
             return false;
         }
@@ -485,14 +481,6 @@ internal sealed partial class AssSubtitleRenderer : ISubtitleRenderer
         {
             if (!string.Equals(_attachments[i].Name, attachments[i].Name, StringComparison.Ordinal) ||
                 _attachments[i].Data.Length != attachments[i].Data.Length)
-            {
-                return false;
-            }
-        }
-
-        for (int i = 0; i < fontPaths.Count; i++)
-        {
-            if (!string.Equals(_fontPaths[i], fontPaths[i], StringComparison.OrdinalIgnoreCase))
             {
                 return false;
             }
