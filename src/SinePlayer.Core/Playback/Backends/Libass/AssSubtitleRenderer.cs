@@ -35,8 +35,8 @@ internal sealed partial class AssSubtitleRenderer : ISubtitleRenderer
 
     private List<MediaAttachment> _attachments = [];
     private SubtitleFontSnapshot? _fontSnapshot;
+    private ExternalFontRegistry.Lease? _externalFontLease;
     private bool _fontsConfigured;
-    private bool _externalFontsAdded;
 
     private string? _builtScript;
     private string? _header;
@@ -71,16 +71,12 @@ internal sealed partial class AssSubtitleRenderer : ISubtitleRenderer
 
         if (_header is not null && !string.Equals(_header, setup.Stream.ScriptHeader, StringComparison.Ordinal))
         {
-            // A different stream's styles: the track built from the old header describes cues that are not this track's.
             ReleaseTrack();
         }
 
         SubtitleFontSnapshot fontSnapshot = SubtitleFontCatalog.GetSnapshot();
         if (!IsSameConfiguration(setup.Attachments, fontSnapshot))
         {
-            // libass takes the fonts it is given when its font provider is built, once, as the renderer is created: a setup that
-            // does not match the one this renderer holds means a renderer built for a different file or a different choice of
-            // fonts from the host.
             ReleaseRenderer();
         }
 
@@ -178,11 +174,6 @@ internal sealed partial class AssSubtitleRenderer : ISubtitleRenderer
 
     #region Libass
 
-    /// <summary>
-    /// Builds the library and renderer once, and tells libass where fonts come from. The provider is the system's own —
-    /// DirectWrite — because the build shipped here has no fontconfig: the fonts installed on the machine are the ones a
-    /// script naming "Arial" is asking for, and the ones the file carries are added to the library before this is told.
-    /// </summary>
     private OperationResult EnsureRenderer()
     {
         if (_renderer != IntPtr.Zero)
@@ -233,17 +224,12 @@ internal sealed partial class AssSubtitleRenderer : ISubtitleRenderer
             _library = IntPtr.Zero;
         }
 
+        ReleaseExternalFonts();
         _fontsConfigured = false;
-        _externalFontsAdded = false;
         _attachments = [];
         _fontSnapshot = null;
     }
 
-    /// <summary>
-    /// Makes the track the cues the pipeline just handed over, rebuilding it only when that set changed. The comparison is
-    /// on the script itself, which is the honest one: two snapshots of the same cues produce the same text, and any change
-    /// of text or timing produces a different one.
-    /// </summary>
     private OperationResult EnsureTrack(IReadOnlyList<SubtitleCue> cues)
     {
         string script = AssSubtitleScript.Compose(_header, cues);
@@ -263,9 +249,7 @@ internal sealed partial class AssSubtitleRenderer : ISubtitleRenderer
 
         _builtScript = script;
 
-        // After the script, not before: the fonts a file carries in its [Fonts] section are taken out of it while the
-        // track is parsed, and the folder's fonts are added behind them, so a name both carry resolves to the file's own.
-        AddExternalFonts();
+        AcquireExternalFonts();
 
         return OperationResult.Success();
     }
@@ -413,36 +397,21 @@ internal sealed partial class AssSubtitleRenderer : ISubtitleRenderer
         }
     }
 
-    private void AddExternalFonts()
+    private void AcquireExternalFonts()
     {
-        if (_externalFontsAdded)
+        if (_externalFontLease is not null || _fontSnapshot is not { } snapshot || snapshot.ExternalFontPaths.Count == 0)
         {
             return;
         }
 
-        _externalFontsAdded = true;
-        if (_fontSnapshot is not { } snapshot || snapshot.ExternalFontPaths.Count == 0)
-        {
-            return;
-        }
+        _externalFontLease = ExternalFontRegistry.Acquire(snapshot.ExternalFontPaths);
+        PlaybackLogger.I(TAG, $"{_externalFontLease.Count} font(s) from the fonts folder are available to the script");
+    }
 
-        int added = 0;
-        foreach (string path in snapshot.ExternalFontPaths)
-        {
-            string name = Path.GetFileName(path);
-            try
-            {
-                byte[] data = File.ReadAllBytes(path);
-                LibassNative.ass_add_font(_library, name, data, data.Length);
-                added++;
-            }
-            catch (Exception ex)
-            {
-                PlaybackLogger.W(TAG, $"The font '{name}' could not be given to libass: {ex.Message}");
-            }
-        }
-
-        PlaybackLogger.I(TAG, $"{added} font(s) from the fonts folder are available to the script");
+    private void ReleaseExternalFonts()
+    {
+        _externalFontLease?.Dispose();
+        _externalFontLease = null;
     }
 
     private static bool IsFont(MediaAttachment attachment)
