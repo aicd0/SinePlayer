@@ -107,10 +107,12 @@ SetMonitorBrightness
 SetWindowLongPtr
 SetWindowPlacement
 SetWindowPos
+SetWinEventHook
 ShowWindow
 STGM
 timeBeginPeriod
 timeEndPeriod
+UnhookWinEvent
 UnregisterHotKey
 WaitForSingleObject
 WAVEFORMATEX
