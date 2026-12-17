@@ -141,6 +141,7 @@ internal class InitTaskManager
         SubtitleFontFolder.Initialize();
         FocusTracker.Initialize();
         PluginManager.Instance.LoadPlugins();
+        MediaMetadataRescan.Initialize();
     }
 
     private bool TryRegisterFirstInstance()

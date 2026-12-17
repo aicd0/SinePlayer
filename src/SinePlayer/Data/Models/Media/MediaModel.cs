@@ -42,8 +42,8 @@ internal sealed partial class MediaModel : IEquatable<MediaModel>, SDK.Plugins.M
 
     static MediaModel()
     {
-        GlobalEvent.Instance.CollectionUpdated.Observe(AlwaysActiveLifecycleOwner.Instance, ids => _ = UpdateCollections(triggerCollectionIds: ids));
-        GlobalEvent.Instance.MediaUpdated.Observe(AlwaysActiveLifecycleOwner.Instance, ids => _ = UpdateCollections(triggerMediaIds: ids));
+        GlobalEvent.CollectionUpdated.Observe(AlwaysActiveLifecycleOwner.Instance, ids => _ = UpdateCollections(triggerCollectionIds: ids));
+        GlobalEvent.MediaUpdated.Observe(AlwaysActiveLifecycleOwner.Instance, ids => _ = UpdateCollections(triggerMediaIds: ids));
     }
 
     //
@@ -923,6 +923,8 @@ internal sealed partial class MediaModel : IEquatable<MediaModel>, SDK.Plugins.M
         {
             DispatchUpdateEvent(changedMediaIds);
         }
+
+        GlobalEvent.LibraryScanCompleted.Emit(0);
     }
 
     private static Task<List<long>> PromoteToLibrary(IReadOnlyList<string> locations)
@@ -1243,7 +1245,7 @@ internal sealed partial class MediaModel : IEquatable<MediaModel>, SDK.Plugins.M
             return;
         }
 
-        GlobalEvent.Instance.MediaUpdated.EmitDelayed(filtered, delay);
+        GlobalEvent.MediaUpdated.EmitDelayed(filtered, delay);
     }
 
     //

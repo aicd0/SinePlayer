@@ -70,17 +70,17 @@ internal sealed partial class HomePage : BasePage
 
     private void ObserveData()
     {
-        GlobalEvent.Instance.MediaUpdated.Observe(this, _ =>
+        GlobalEvent.MediaUpdated.Observe(this, _ =>
         {
             ViewModel.Refresh(filters: true, library: true);
         });
 
-        GlobalEvent.Instance.FavoriteUpdated.Observe(this, _ =>
+        GlobalEvent.FavoriteUpdated.Observe(this, _ =>
         {
             ViewModel.Refresh(library: true);
         });
 
-        GlobalEvent.Instance.FilterUpdated.Observe(this, _ =>
+        GlobalEvent.FilterUpdated.Observe(this, _ =>
         {
             ViewModel.Refresh(filters: true);
         });

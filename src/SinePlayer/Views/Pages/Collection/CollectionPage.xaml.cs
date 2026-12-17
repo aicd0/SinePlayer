@@ -83,17 +83,17 @@ internal sealed partial class CollectionPage : BasePage
 
     private void ObserveData()
     {
-        GlobalEvent.Instance.MediaUpdated.Observe(this, _ =>
+        GlobalEvent.MediaUpdated.Observe(this, _ =>
         {
             ViewModel.Refresh();
         });
 
-        GlobalEvent.Instance.CollectionUpdated.Observe(this, _ =>
+        GlobalEvent.CollectionUpdated.Observe(this, _ =>
         {
             ViewModel.Refresh();
         });
 
-        GlobalEvent.Instance.FavoriteUpdated.Observe(this, _ =>
+        GlobalEvent.FavoriteUpdated.Observe(this, _ =>
         {
             ViewModel.Refresh();
         });

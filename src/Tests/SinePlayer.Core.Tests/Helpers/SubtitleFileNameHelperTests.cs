@@ -1,9 +1,9 @@
 // Copyright (c) aicd0. All rights reserved.
 // Licensed under the GNU General Public License v3.0 or later.
 
-using SinePlayer.Core.Test;
+using SinePlayer.Core.Helpers;
 
-namespace SinePlayer.Core.Tests;
+namespace SinePlayer.Core.Tests.Helpers;
 
 /// <summary>
 /// The name rule that decides which external subtitle belongs to a media file. It compares only what comes before

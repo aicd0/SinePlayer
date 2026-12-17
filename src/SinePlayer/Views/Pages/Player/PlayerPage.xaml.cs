@@ -218,7 +218,7 @@ internal sealed partial class PlayerPage : BasePage
 
     private void ObserveData()
     {
-        GlobalEvent.Instance.FavoriteUpdated.Observe(this, _ => ViewModel.UpdateFavoriteStatus());
+        GlobalEvent.FavoriteUpdated.Observe(this, _ => ViewModel.UpdateFavoriteStatus());
 
         AppSettingsModel.KeepScreenOnBehaviorChangedLiveData.Observe(this, _ => UpdateKeepScreenOn());
 
