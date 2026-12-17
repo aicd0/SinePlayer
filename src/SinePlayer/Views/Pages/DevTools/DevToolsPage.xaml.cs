@@ -449,14 +449,14 @@ internal sealed partial class DevToolsPage : BasePage
 
     private void InitializeCounters()
     {
-        GlobalEvent events = GlobalEvent.Instance;
         _counters.Add(new EventCounter("Logs", () => Interlocked.Read(ref _receivedLogCount)));
-        ObserveEventCounter("CollectionUpdated", events.CollectionUpdated);
-        ObserveEventCounter("MediaUpdated", events.MediaUpdated);
-        ObserveEventCounter("FilterUpdated", events.FilterUpdated);
-        ObserveEventCounter("FavoriteUpdated", events.FavoriteUpdated);
-        ObserveEventCounter("HistoryUpdated", events.HistoryUpdated);
-        ObserveEventCounter("TagInfoUpdated", events.TagInfoUpdated);
+        ObserveEventCounter("CollectionUpdated", GlobalEvent.CollectionUpdated);
+        ObserveEventCounter("FavoriteUpdated", GlobalEvent.FavoriteUpdated);
+        ObserveEventCounter("FilterUpdated", GlobalEvent.FilterUpdated);
+        ObserveEventCounter("HistoryUpdated", GlobalEvent.HistoryUpdated);
+        ObserveEventCounter("LibraryScanCompleted", GlobalEvent.LibraryScanCompleted);
+        ObserveEventCounter("MediaUpdated", GlobalEvent.MediaUpdated);
+        ObserveEventCounter("TagInfoUpdated", GlobalEvent.TagInfoUpdated);
     }
 
     private void ObserveEventCounter<T>(string name, ILiveDataObserveAbility<IValueObserver<T>> liveData) where T : notnull

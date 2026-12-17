@@ -86,7 +86,7 @@ internal sealed partial class SettingsPage : BasePage
 
     private void ObserveData()
     {
-        GlobalEvent.Instance.MediaUpdated.Observe(this, _ =>
+        GlobalEvent.MediaUpdated.Observe(this, _ =>
         {
             ViewModel.UpdateStatistics();
         });

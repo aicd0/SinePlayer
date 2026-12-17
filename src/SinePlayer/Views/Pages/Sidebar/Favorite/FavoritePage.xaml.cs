@@ -52,7 +52,7 @@ internal sealed partial class FavoritePage : BasePage
 
     private void ObserveData()
     {
-        GlobalEvent.Instance.FavoriteUpdated.Observe(this, _ =>
+        GlobalEvent.FavoriteUpdated.Observe(this, _ =>
         {
             CoroutineUtils.Run(Update);
         });

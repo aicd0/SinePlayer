@@ -30,6 +30,9 @@ internal abstract partial class MediaHandle(MediaType type)
     private const string TAG = nameof(MediaHandle);
     private const string RELEASE_DATE_FORMAT = "yyyy-MM-dd HH:mm:ss";
 
+    public const long DURATION_UNKNOWN = -1;
+    public const long DURATION_FAILED = -2;
+
     //
     // Static Methods
     //
@@ -373,7 +376,7 @@ internal abstract partial class MediaHandle(MediaType type)
     public string Description { get; private set; } = string.Empty;
     public IReadOnlyDictionary<string, MediaTagCategory> Tags => _tags;
     public IReadOnlyDictionary<string, SDK.Plugins.Media.IMediaTagCategory> TagsForPlugin => _tags;
-    public long DurationMs { get; set; } = -1;
+    public long DurationMs { get; set; } = DURATION_UNKNOWN;
     public DateTime? ReleaseDate { get; private set; }
 
     public virtual string FileSystemPath => Location;

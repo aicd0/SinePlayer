@@ -49,19 +49,19 @@ internal sealed partial class MediaInfoPage : BasePage
 
     private void ObserveData()
     {
-        GlobalEvent.Instance.MediaUpdated.Observe(this, ViewModel.OnMediaUpdated);
+        GlobalEvent.MediaUpdated.Observe(this, ViewModel.OnMediaUpdated);
 
-        GlobalEvent.Instance.CollectionUpdated.Observe(this, _ =>
+        GlobalEvent.CollectionUpdated.Observe(this, _ =>
         {
             ViewModel.RefreshTargets();
         });
 
-        GlobalEvent.Instance.FavoriteUpdated.Observe(this, _ =>
+        GlobalEvent.FavoriteUpdated.Observe(this, _ =>
         {
             ViewModel.Reload();
         });
 
-        GlobalEvent.Instance.TagInfoUpdated.Observe(this, _ =>
+        GlobalEvent.TagInfoUpdated.Observe(this, _ =>
         {
             ViewModel.Reload();
         });

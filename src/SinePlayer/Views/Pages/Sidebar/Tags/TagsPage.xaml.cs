@@ -40,12 +40,12 @@ internal sealed partial class TagsPage : BasePage
 
     private void ObserveData()
     {
-        GlobalEvent.Instance.TagInfoUpdated.Observe(this, _ =>
+        GlobalEvent.TagInfoUpdated.Observe(this, _ =>
         {
             ViewModel.UpdateTags();
         });
 
-        GlobalEvent.Instance.MediaUpdated.Observe(this, _ =>
+        GlobalEvent.MediaUpdated.Observe(this, _ =>
         {
             ViewModel.UpdateTags();
         });

@@ -41,12 +41,12 @@ internal sealed partial class FilterPresetsPage : BasePage
 
     private void ObserveData()
     {
-        GlobalEvent.Instance.MediaUpdated.Observe(this, _ =>
+        GlobalEvent.MediaUpdated.Observe(this, _ =>
         {
             ViewModel.UpdateMedia();
         });
 
-        GlobalEvent.Instance.FilterUpdated.Observe(this, _ =>
+        GlobalEvent.FilterUpdated.Observe(this, _ =>
         {
             ViewModel.UpdateMedia();
         });

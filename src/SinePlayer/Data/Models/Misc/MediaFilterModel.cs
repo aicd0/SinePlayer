@@ -69,7 +69,7 @@ class MediaFilterModel : JsonDatabase<MediaFilterModel.JsonModel>
     {
         Write(model.To);
         Save();
-        GlobalEvent.Instance.FilterUpdated.Emit(0);
+        GlobalEvent.FilterUpdated.Emit(0);
     }
 
     public class ExternalModel
