@@ -1,10 +1,12 @@
 # <img src="docs/Images/AppLogo.png" width="32"> Sine Player
-Sine Player is a modern Windows app written in C#. The app provided basic functionality for video and audio playback, along with some excellent features such as:
+Sine Player is a modern Windows media player written in C#. It provides core video and audio playback along with a range of powerful features, including:
 
 - Local media library management
-- Wide support of subtitle rendering
-- Optimized experience with touch device
-- Collections, tags, favorites, history, queue, search, etc.
+- HDR10 support
+- Extensive subtitle rendering support
+- External subtitle fonts
+- Optimized for touch devices
+- Collections, tags, favorites, history, playback queue, search, and more
 
 Sine Player irregularly ships with new features and bug fixes. You can get the latest version of Sine Player in the [Microsoft Store](https://www.microsoft.com/store/apps/9P7KV0TV8222).
 
