@@ -36,6 +36,7 @@
 		<UseWinUI>true</UseWinUI>
 		<XAMLFingerprint>false</XAMLFingerprint>
 		<WarningsNotAsErrors>NU1903</WarningsNotAsErrors>
+		<WindowsAppSdkDeploymentManagerInitialize>false</WindowsAppSdkDeploymentManagerInitialize>
 		<UseDotNetNativeToolchain>true</UseDotNetNativeToolchain>
 	</PropertyGroup>
 
