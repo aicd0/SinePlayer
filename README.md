@@ -8,7 +8,7 @@ Sine Player is a modern Windows media player written in C#. It provides core vid
 - Optimized for touch devices
 - Collections, tags, favorites, history, playback queue, search, and more
 
-Sine Player irregularly ships with new features and bug fixes. You can get the latest version of Sine Player in the [Microsoft Store](https://www.microsoft.com/store/apps/9P7KV0TV8222).
+Sine Player ships with new features and bug fixes from time to time. You can get the latest version from the [Microsoft Store](https://www.microsoft.com/store/apps/9P7KV0TV8222).
 
 ![Sine Player Screenshot](docs/Images/SinePlayerScreenshot.png)
 
