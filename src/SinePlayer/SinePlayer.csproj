@@ -24,7 +24,7 @@
 		<Nullable>enable</Nullable>
 		<OutputType>WinExe</OutputType>
 		<PackageCertificateKeyFile>SinePlayer_TemporaryKey.pfx</PackageCertificateKeyFile>
-		<PackageCertificateThumbprint>5827D6A7C402566A4B97D91CBCEF03C14B86F1D3</PackageCertificateThumbprint>
+		<PackageCertificateThumbprint>942ACBA33A414DE30BDBE599AD55EE4BCC9120E8</PackageCertificateThumbprint>
 		<Platforms>x64;ARM64</Platforms>
 		<PublishProfile>win10-$(Platform).pubxml</PublishProfile>
 		<RunCodeAnalysis>false</RunCodeAnalysis>

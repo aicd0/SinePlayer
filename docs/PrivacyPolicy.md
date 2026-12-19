@@ -1,8 +1,8 @@
-# Comic Reader UWP Privacy Policy
+# Sine Player Privacy Policy
 This privacy statement explains the personal data this app processes, how this app processes it, and for what purposes.
 
 ## Information We Collect
-Comic Reader UWP may automatically collect and transmit the following types of non-personally identifiable information:
+Sine Player may automatically collect and transmit the following types of non-personally identifiable information:
 - Usage Data: Information about how the application is used, including feature interactions and usage frequency.
 - Error Reports: Data related to application crashes, bugs, and other technical issues.
 - Device Information: Technical details such as device model, operating system version, and hardware specifications.
@@ -10,12 +10,12 @@ Comic Reader UWP may automatically collect and transmit the following types of n
 
 ## Purpose of Data Collection
 The data collected is used exclusively for the following purposes:
-- To improve the performance and stability of Comic Reader UWP
+- To improve the performance and stability of Sine Player
 - To identify and resolve technical issues and bugs
 - To enhance user experience based on usage trends and app performance metrics
 
 ## Use of Third-Party Service
-Comic Reader UWP uses a third-party service provider, Sentry, to help collect, analyze, and monitor application usage and crash data. Sentry provides tools that allow us to better understand errors and performance issues in real-time.
+Sine Player uses a third-party service provider, Sentry, to help collect, analyze, and monitor application usage and crash data. Sentry provides tools that allow us to better understand errors and performance issues in real-time.
 Sentry may receive the technical and usage information listed above. However, this data does not include any personally identifiable information (PII). The information shared with Sentry is subject to their [Privacy Policy](https://sentry.io/privacy/) and is handled according to industry-standard security practices.
 
 ## Data Handling and Transmission
@@ -31,4 +31,4 @@ We retain collected data only as long as necessary to fulfill the purposes outli
 Since we do not collect personal information, there is no need for users to manage, access, or delete personal data. However, users may opt out of data collection through application settings, if such an option is made available.
 
 ## Changes to This Privacy Policy
-We may update this Privacy Policy from time to time. All updates will be posted to this document. Continued use of Comic Reader UWP after updates constitutes acceptance of the revised policy.
+We may update this Privacy Policy from time to time. All updates will be posted to this document. Continued use of Sine Player after updates constitutes acceptance of the revised policy.

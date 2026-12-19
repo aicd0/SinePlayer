@@ -1,7 +1,12 @@
 # <img src="docs/Images/AppLogo.png" width="32"> Sine Player
-Sine Player is a media player for Windows, written in C# with WinUI 3. It plays video and audio with subtitle rendering, and manages a local media library with folders, collections, tags, favorites, play queue, playback history and search.
+Sine Player is a modern Windows app written in C#. The app provided basic functionality for video and audio playback, along with some excellent features such as:
 
-Sine Player irregularly ships with new features and bug fixes. You can get the latest version of Sine Player in the [Microsoft Store (TODO)](https://www.microsoft.com/store/apps/9NS9FG32DCP5).
+- Local media library management
+- Wide support of subtitle rendering
+- Optimized experience with touch device
+- Collections, tags, favorites, history, queue, search, etc.
+
+Sine Player irregularly ships with new features and bug fixes. You can get the latest version of Sine Player in the [Microsoft Store](https://www.microsoft.com/store/apps/9P7KV0TV8222).
 
 ![Sine Player Screenshot](docs/Images/SinePlayerScreenshot.png)
 
@@ -19,9 +24,6 @@ Prerequisites:
 - Download the native libraries (they are not in the repository): [link](https://github.com/aicd0/SinePlayer/releases/download/v0.0.0/Native.zip).
   Extract the `Native` folder directly into `src/SinePlayer.Core`.
 - Open [SinePlayer.sln](src/SinePlayer.sln) in Visual Studio to build and run the Sine Player app.
-
-## Plugins
-Sine Player can be extended with plugins (written in C#). See [Sine Player Plugins](https://github.com/aicd0/SinePlayerPlugins) for more information.
 
 ## Contributing
 If Sine Player is not working properly, you can [submit an issue on GitHub](https://github.com/aicd0/SinePlayer/issues/new/choose). If you know how to fix an issue, it is also encouraged to create a [pull request](https://github.com/aicd0/SinePlayer/pulls) for it.
