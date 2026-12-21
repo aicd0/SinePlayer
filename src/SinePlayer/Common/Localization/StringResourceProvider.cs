@@ -98,6 +98,7 @@ public class StringResourceProvider
     public string Decoder => GetResourceString("Decoder");
     public string DecreaseFontSize => GetResourceString("DecreaseFontSize");
     public string Default => GetResourceString("Default");
+    public string DefaultReleaseDateFormat => GetResourceString("DefaultReleaseDateFormat");
     public string DefaultTags => GetResourceString("DefaultTags");
     public string Delete => GetResourceString("Delete");
     public string DeleteFilesPrompt => GetResourceString("DeleteFilesPrompt");

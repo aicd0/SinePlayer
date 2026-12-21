@@ -9,6 +9,7 @@ using Microsoft.UI.Xaml.Controls;
 
 using SinePlayer.Common.BaseUI;
 using SinePlayer.Core.Common.Utils;
+using SinePlayer.Data.Models.Media;
 using SinePlayer.Data.Models.Misc;
 
 namespace SinePlayer.Views.Pages.Settings;
@@ -72,6 +73,22 @@ internal sealed partial class GeneralSettingsView : BaseUserControl
         if (AppSettingsModel.OpenCollectionDefaultBehavior != behavior)
         {
             AppSettingsModel.OpenCollectionDefaultBehavior = behavior;
+        }
+    }
+
+    private void DefaultReleaseDateFormatComboBox_SelectionChanged(object sender, SelectionChangedEventArgs e)
+    {
+        int index = ((ComboBox)sender).SelectedIndex;
+        List<GeneralSettingsViewModel.ReleaseDateFormatEntry> formats = ViewModel.DefaultReleaseDateFormats;
+        if (index < 0 || index >= formats.Count)
+        {
+            return;
+        }
+
+        ReleaseDateFormatEnum format = formats[index].Format;
+        if (AppSettingsModel.DefaultReleaseDateFormat != format)
+        {
+            AppSettingsModel.DefaultReleaseDateFormat = format;
         }
     }
 

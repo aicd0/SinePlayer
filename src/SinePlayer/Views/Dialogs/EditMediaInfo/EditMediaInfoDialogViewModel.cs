@@ -248,6 +248,7 @@ internal partial class EditMediaInfoDialogViewModel : INotifyPropertyChanged
 
     public ReleaseDateFormatOptionViewModel[] ReleaseDateFormatOptions { get; } =
     [
+        new(ReleaseDateFormatEnum.Default),
         new(ReleaseDateFormatEnum.Short),
         new(ReleaseDateFormatEnum.Long),
         new(ReleaseDateFormatEnum.Year),
@@ -355,8 +356,8 @@ internal partial class EditMediaInfoDialogViewModel : INotifyPropertyChanged
 
         // Release date
         DateTime? releaseDate = _releaseDate is { } releaseDateValue ? releaseDateValue.DateTime : null;
-        string releaseDateFormat = ReleaseDateFormatEnumExt.ReleaseDateFormatToString(
-            _selectedReleaseDateFormatOption?.Format ?? ReleaseDateFormatEnum.Short);
+        string? releaseDateFormat = ReleaseDateFormatEnumExt.ReleaseDateFormatToString(
+            _selectedReleaseDateFormatOption?.Format ?? ReleaseDateFormatEnum.Default);
 
         // Tags
         List<KeyValuePair<string, List<string>>> newTags = ParseTagString(_tags);
@@ -1269,17 +1270,14 @@ internal partial class EditMediaInfoDialogViewModel : INotifyPropertyChanged
         return lastValue;
     }
 
-    private string GetReleaseDateFormatText(ReleaseDateFormatEnum format)
-    {
-        DateTime date = _releaseDate?.DateTime ?? DateTime.UnixEpoch;
-        return ReleaseDateFormatEnumExt.Format(date, format);
-    }
-
     private void UpdateReleaseDateFormatTexts()
     {
+        DateTime date = _releaseDate?.DateTime ?? DateTime.UnixEpoch;
         foreach (ReleaseDateFormatOptionViewModel option in ReleaseDateFormatOptions)
         {
-            option.Text = GetReleaseDateFormatText(option.Format);
+            option.Text = option.Format == ReleaseDateFormatEnum.Default
+                ? StringResourceProvider.Instance.Default
+                : ReleaseDateFormatEnumExt.Format(date, option.Format);
         }
     }
 
