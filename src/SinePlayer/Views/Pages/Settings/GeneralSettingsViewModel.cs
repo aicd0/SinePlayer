@@ -153,6 +153,17 @@ internal partial class GeneralSettingsViewModel : INotifyPropertyChanged
         }
     }
 
+    private bool _enableSMTC = false;
+    public bool EnableSMTC
+    {
+        get => _enableSMTC;
+        set
+        {
+            _enableSMTC = value;
+            PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(EnableSMTC)));
+        }
+    }
+
     private int _imageMemoryCacheCapacity = 0;
     public int ImageMemoryCacheCapacity
     {
@@ -176,6 +187,7 @@ internal partial class GeneralSettingsViewModel : INotifyPropertyChanged
         UpdateOpenItemBehaviors();
         UpdateDefaultReleaseDateFormat();
         RestoreWindowState = AppSettingsModel.RestoreWindowState;
+        EnableSMTC = AppSettingsModel.EnableSMTC;
         ImageMemoryCacheCapacity = (int)(AppSettingsModel.ImageMemoryCacheCapacity / MEGABYTE);
         CoroutineUtils.Run(UpdateHistory);
     }

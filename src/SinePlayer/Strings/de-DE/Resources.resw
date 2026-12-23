@@ -473,6 +473,9 @@ $files</value>
   <data name="EnableCompressedFileCache" xml:space="preserve">
     <value>Komprimierten Dateicache aktivieren</value>
   </data>
+  <data name="EnableSMTC" xml:space="preserve">
+    <value>Systemmedien-Transportsteuerung aktivieren</value>
+  </data>
   <data name="Enabled" xml:space="preserve">
     <value>Aktiviert</value>
   </data>

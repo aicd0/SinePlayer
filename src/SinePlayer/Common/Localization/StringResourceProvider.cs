@@ -121,6 +121,7 @@ public class StringResourceProvider
     public string Effects => GetResourceString("Effects");
     public string Enable => GetResourceString("Enable");
     public string EnableCompressedFileCache => GetResourceString("EnableCompressedFileCache");
+    public string EnableSMTC => GetResourceString("EnableSMTC");
     public string Enabled => GetResourceString("Enabled");
     public string EnterFullscreen => GetResourceString("EnterFullscreen");
     public string EnterNewTags => GetResourceString("EnterNewTags");

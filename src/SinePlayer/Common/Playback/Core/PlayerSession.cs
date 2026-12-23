@@ -1158,7 +1158,6 @@ internal sealed partial class PlayerSession : IDisposable
         {
             case PlaybackStateChangeReason.Next:
             case PlaybackStateChangeReason.Previous:
-            case PlaybackStateChangeReason.PreviousByOverScroll:
                 return 0;
 
             default:

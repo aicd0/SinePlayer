@@ -647,7 +647,7 @@ internal sealed partial class PlayerPage : BasePage
             return _session;
         }
 
-        PlayerSession session = PlayerSessionManager.Shared.Acquire(_sessionId, out _sessionCreator);
+        PlayerSession session = PlayerSessionManager.Acquire(_sessionId, out _sessionCreator);
         session.StateChanged += Session_StateChanged;
         session.LoadingChanged += Session_LoadingChanged;
         session.PositionChanged += Session_PositionChanged;
@@ -687,7 +687,7 @@ internal sealed partial class PlayerPage : BasePage
                 await session.RemoveView(view);
             }
 
-            PlayerSessionManager.Shared.Release(session.Id);
+            PlayerSessionManager.Release(session.Id);
         });
     }
 

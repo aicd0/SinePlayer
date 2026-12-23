@@ -7,15 +7,18 @@ using System.Threading;
 
 namespace SinePlayer.Common.Playback.Core;
 
-internal sealed class PlayerSessionManager
+internal static class PlayerSessionManager
 {
-    public static PlayerSessionManager Shared { get; } = new();
+    private static readonly Lock _lock = new();
+    private static readonly Dictionary<string, Entry> _sessions = new(StringComparer.Ordinal);
 
-    private readonly Lock _lock = new();
-    private readonly Dictionary<string, Entry> _sessions = new(StringComparer.Ordinal);
+    public static event Action<PlayerSession>? SessionCreated;
 
-    public PlayerSession Acquire(string id, out bool created)
+    public static event Action<PlayerSession>? SessionReleased;
+
+    public static PlayerSession Acquire(string id, out bool created)
     {
+        PlayerSession session;
         lock (_lock)
         {
             if (_sessions.TryGetValue(id, out Entry? entry))
@@ -25,14 +28,16 @@ internal sealed class PlayerSessionManager
                 return entry.Session;
             }
 
-            PlayerSession session = new(id);
+            session = new(id);
             _sessions[id] = new Entry(session);
             created = true;
-            return session;
         }
+
+        SessionCreated?.Invoke(session);
+        return session;
     }
 
-    public void Release(string id)
+    public static void Release(string id)
     {
         PlayerSession? ended;
         lock (_lock)
@@ -53,6 +58,7 @@ internal sealed class PlayerSessionManager
         }
 
         ended.Dispose();
+        SessionReleased?.Invoke(ended);
     }
 
     private sealed class Entry(PlayerSession session)

@@ -471,6 +471,9 @@
   <data name="EnableCompressedFileCache" xml:space="preserve">
     <value>啟用壓縮檔案快取</value>
   </data>
+  <data name="EnableSMTC" xml:space="preserve">
+    <value>啟用系統媒體傳輸控制項</value>
+  </data>
   <data name="Enabled" xml:space="preserve">
     <value>已啟用</value>
   </data>

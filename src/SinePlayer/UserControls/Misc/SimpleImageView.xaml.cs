@@ -2,7 +2,6 @@
 // Licensed under the GNU General Public License v3.0 or later.
 
 using System;
-using System.IO;
 using System.Threading.Tasks;
 
 using Microsoft.UI.Xaml;
@@ -10,7 +9,6 @@ using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Media;
 
 using SinePlayer.Common.Constants;
-using SinePlayer.Common.Storage;
 using SinePlayer.Common.Utils;
 using SinePlayer.Core.Common.ErrorHandling;
 using SinePlayer.Core.Common.Utils;
@@ -77,21 +75,6 @@ internal partial class SimpleImageView : UserControl
             view._loadingImageRequest = null;
             view.RequestReload();
         }
-    }
-
-    private static async Task<IImageSource?> ResolveImageSource(string? uri)
-    {
-        if (string.IsNullOrEmpty(uri))
-        {
-            return null;
-        }
-
-        if (ResourceUri.TryParse(uri, out ResourceUri? resourceUri))
-        {
-            return await resourceUri.ResolveImage();
-        }
-
-        return File.Exists(uri) ? new LocalFileImageSource(uri) : null;
     }
 
     private ImageLoaderContext? _loaderContext = null;
@@ -207,7 +190,7 @@ internal partial class SimpleImageView : UserControl
 
         CoroutineUtils.Run(async () =>
         {
-            source ??= await ResolveImageSource(uri);
+            source ??= await ImageSourceResolver.Resolve(uri);
 
             if (source is null || token.IsCancellationRequested)
             {

@@ -116,6 +116,15 @@ internal sealed partial class GeneralSettingsView : BaseUserControl
         }
     }
 
+    private void EnableSMTCCheckBox_Click(object sender, RoutedEventArgs e)
+    {
+        bool? isChecked = ((CheckBox)sender).IsChecked;
+        if (isChecked.HasValue)
+        {
+            AppSettingsModel.EnableSMTC = isChecked.Value;
+        }
+    }
+
     private void ImageMemoryCacheCapacityNumberBox_ValueChanged(NumberBox sender, NumberBoxValueChangedEventArgs args)
     {
         if (double.IsNaN(args.NewValue))

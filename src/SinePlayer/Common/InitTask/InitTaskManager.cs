@@ -12,6 +12,7 @@ using Microsoft.Windows.Globalization;
 
 using SinePlayer.Common.Localization;
 using SinePlayer.Common.Misc;
+using SinePlayer.Common.Playback.Core;
 using SinePlayer.Common.Plugins;
 using SinePlayer.Common.Services;
 using SinePlayer.Common.Storage;
@@ -139,6 +140,7 @@ internal class InitTaskManager
         ImageLoader.Initialize(Path.Combine(StorageLocation.LocalCacheFolderPath, "ImageCache"), clear: false);
         ImageLoader.SetMemoryCacheCapacity(AppSettingsModel.ImageMemoryCacheCapacity);
         SubtitleFontFolder.Initialize();
+        MediaSessionService.Initialize();
         FocusTracker.Initialize();
         PluginManager.Instance.LoadPlugins();
         MediaMetadataRescan.Initialize();
@@ -180,6 +182,7 @@ internal class InitTaskManager
 
     private void AppExitHandler()
     {
+        MediaSessionService.Dispose();
         Logger.Flush();
         AppDB.Dispose();
 

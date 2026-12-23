@@ -213,7 +213,7 @@ internal partial class PlayerPageViewModel : INotifyPropertyChanged
 
     public void Previous()
     {
-        Playback.Previous(false);
+        Playback.Previous();
     }
 
     public void SetDuration(long durationMs)

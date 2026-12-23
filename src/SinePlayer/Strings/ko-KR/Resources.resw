@@ -473,6 +473,9 @@ $files</value>
   <data name="EnableCompressedFileCache" xml:space="preserve">
     <value>압축 파일 캐시 사용</value>
   </data>
+  <data name="EnableSMTC" xml:space="preserve">
+    <value>시스템 미디어 전송 컨트롤 사용</value>
+  </data>
   <data name="Enabled" xml:space="preserve">
     <value>활성화됨</value>
   </data>

@@ -101,6 +101,10 @@
             Click="SaveBrowsingHistoryCheckBox_Click"
             Content="{x:Bind StringResource.SaveBrowsingHistory}"
             IsChecked="{x:Bind ViewModel.SaveBrowsingHistory, Mode=TwoWay}" />
+        <CheckBox
+            Click="EnableSMTCCheckBox_Click"
+            Content="{x:Bind StringResource.EnableSMTC}"
+            IsChecked="{x:Bind ViewModel.EnableSMTC, Mode=TwoWay}" />
         <Grid Margin="0,16,0,0">
             <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="Auto" />

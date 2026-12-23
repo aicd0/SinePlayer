@@ -473,6 +473,9 @@ $files</value>
   <data name="EnableCompressedFileCache" xml:space="preserve">
     <value>Включить кэш сжатых файлов</value>
   </data>
+  <data name="EnableSMTC" xml:space="preserve">
+    <value>Включить системные элементы управления передачей мультимедиа</value>
+  </data>
   <data name="Enabled" xml:space="preserve">
     <value>Включено</value>
   </data>

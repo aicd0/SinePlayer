@@ -33,6 +33,9 @@ internal static class AppSettingsModel
     // Events
     //
 
+    private static readonly MutableLiveData<bool> _enableSMTCChangedLiveData = new();
+    public static ILiveData<bool> EnableSMTCChangedLiveData => _enableSMTCChangedLiveData;
+
     private static readonly MutableLiveData<bool> _keepScreenOnBehaviorChangeLiveData = new();
     public static ILiveData<bool> KeepScreenOnBehaviorChangedLiveData => _keepScreenOnBehaviorChangeLiveData;
 
@@ -883,6 +886,20 @@ internal static class AppSettingsModel
         }
     }
 
+    public static bool EnableSMTC
+    {
+        get
+        {
+            return _db.Read(model => model.EnableSMTC ?? true);
+        }
+        set
+        {
+            _db.Write(model => model.EnableSMTC = value);
+            _db.Save();
+            _enableSMTCChangedLiveData.Emit(true);
+        }
+    }
+
     public static bool SendUsageData
     {
         get
@@ -1058,6 +1075,7 @@ internal static class AppSettingsModel
 
         _db.Write(newModel);
 
+        _enableSMTCChangedLiveData.Emit(true);
         _keepScreenOnBehaviorChangeLiveData.Emit(true);
         _keyboardShortcutsChangedLiveData.Emit(true);
         Language = Language; // Language config needs to be applied immediately to take effect on next launch
@@ -1476,6 +1494,9 @@ internal static class AppSettingsModel
 
         [JsonPropertyName("RestoreLastPlaybackPosition")]
         public bool? RestoreLastPlaybackPosition { get; set; }
+
+        [JsonPropertyName("EnableSMTC")]
+        public bool? EnableSMTC { get; set; }
 
         [JsonPropertyName("RestoreWindowState")]
         public bool? RestoreWindowState { get; set; }
