@@ -26,7 +26,7 @@
         Orientation="Vertical">
         <Rectangle Height="1" Fill="{ThemeResource SidePaneBorderBrush}" />
         <StackPanel
-            Padding="8,0,8,12"
+            Padding="8,0,8,8"
             Background="{ThemeResource TitleBarBackground}"
             Orientation="Vertical">
             <Grid Margin="4,0">
@@ -54,7 +54,7 @@
                         IsEnabled="False"
                         Style="{StaticResource PlaybackControlButtonStyle}">
                         <Button.Content>
-                            <FontIcon FontSize="14" Glyph="&#xE892;" />
+                            <FontIcon FontSize="{ThemeResource NavigationBarIconFontSize}" Glyph="&#xE892;" />
                         </Button.Content>
                     </Button>
                     <Button
@@ -63,7 +63,7 @@
                         Click="PlayPauseButton_Click"
                         Style="{StaticResource PlaybackControlButtonStyle}">
                         <Button.Content>
-                            <FontIcon x:Name="PlayPauseIcon" FontSize="14" />
+                            <FontIcon x:Name="PlayPauseIcon" FontSize="{ThemeResource NavigationBarIconFontSize}" />
                         </Button.Content>
                     </Button>
                     <ProgressRing
@@ -83,7 +83,7 @@
                         IsEnabled="False"
                         Style="{StaticResource PlaybackControlButtonStyle}">
                         <Button.Content>
-                            <FontIcon FontSize="14" Glyph="&#xE893;" />
+                            <FontIcon FontSize="{ThemeResource NavigationBarIconFontSize}" Glyph="&#xE893;" />
                         </Button.Content>
                     </Button>
                     <Button
@@ -92,7 +92,7 @@
                         Style="{StaticResource PlaybackControlButtonStyle}"
                         ToolTipService.ToolTip="{x:Bind StringResource.PlayQueue}">
                         <Button.Content>
-                            <FontIcon FontSize="14" Glyph="&#xE8FD;" />
+                            <FontIcon FontSize="{ThemeResource NavigationBarIconFontSize}" Glyph="&#xE8FD;" />
                         </Button.Content>
                     </Button>
                     <Button
@@ -100,7 +100,7 @@
                         Click="RepeatButton_Click"
                         Style="{StaticResource PlaybackControlButtonStyle}">
                         <Button.Content>
-                            <FontIcon x:Name="RepeatIcon" FontSize="14" />
+                            <FontIcon x:Name="RepeatIcon" FontSize="{ThemeResource NavigationBarIconFontSize}" />
                         </Button.Content>
                     </Button>
                     <ToggleButton
@@ -111,7 +111,7 @@
                         <ToggleButton.Content>
                             <FontIcon
                                 x:Name="ShuffleIcon"
-                                FontSize="14"
+                                FontSize="{ThemeResource NavigationBarIconFontSize}"
                                 Glyph="&#xE8B1;" />
                         </ToggleButton.Content>
                     </ToggleButton>
@@ -121,7 +121,7 @@
                         Style="{StaticResource PlaybackControlButtonStyle}"
                         ToolTipService.ToolTip="{x:Bind StringResource.More}">
                         <Button.Content>
-                            <FontIcon FontSize="14" Glyph="&#xE712;" />
+                            <FontIcon FontSize="{ThemeResource NavigationBarIconFontSize}" Glyph="&#xE712;" />
                         </Button.Content>
                     </Button>
                 </StackPanel>
@@ -147,7 +147,7 @@
                         <Button.Content>
                             <FontIcon
                                 x:Name="VolumeIcon"
-                                FontSize="14"
+                                FontSize="{ThemeResource NavigationBarIconFontSize}"
                                 Glyph="&#xE995;" />
                         </Button.Content>
                         <Button.Flyout>
@@ -186,7 +186,7 @@
                         <Button.Content>
                             <FontIcon
                                 x:Name="PinIcon"
-                                FontSize="14"
+                                FontSize="{ThemeResource NavigationBarIconFontSize}"
                                 Glyph="&#xE718;" />
                         </Button.Content>
                     </Button>
@@ -199,7 +199,7 @@
                         <Button.Content>
                             <FontIcon
                                 x:Name="FullscreenIcon"
-                                FontSize="14"
+                                FontSize="{ThemeResource NavigationBarIconFontSize}"
                                 Glyph="&#xE740;" />
                         </Button.Content>
                     </Button>
