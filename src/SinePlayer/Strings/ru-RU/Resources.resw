@@ -399,6 +399,9 @@
   <data name="Default" xml:space="preserve">
     <value>По умолчанию</value>
   </data>
+  <data name="DefaultReleaseDateFormat" xml:space="preserve">
+    <value>Формат даты выхода по умолчанию</value>
+  </data>
   <data name="DefaultTags" xml:space="preserve">
     <value>Теги по умолчанию</value>
   </data>
@@ -469,6 +472,9 @@ $files</value>
   </data>
   <data name="EnableCompressedFileCache" xml:space="preserve">
     <value>Включить кэш сжатых файлов</value>
+  </data>
+  <data name="EnableSMTC" xml:space="preserve">
+    <value>Включить системные элементы управления передачей мультимедиа</value>
   </data>
   <data name="Enabled" xml:space="preserve">
     <value>Включено</value>

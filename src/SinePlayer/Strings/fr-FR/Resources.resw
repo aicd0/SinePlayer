@@ -399,6 +399,9 @@
   <data name="Default" xml:space="preserve">
     <value>Défaut</value>
   </data>
+  <data name="DefaultReleaseDateFormat" xml:space="preserve">
+    <value>Format de date de sortie par défaut</value>
+  </data>
   <data name="DefaultTags" xml:space="preserve">
     <value>Balises par défaut</value>
   </data>
@@ -469,6 +472,9 @@ $files</value>
   </data>
   <data name="EnableCompressedFileCache" xml:space="preserve">
     <value>Activer le cache des fichiers compressés</value>
+  </data>
+  <data name="EnableSMTC" xml:space="preserve">
+    <value>Activer les contrôles de transport multimédia du système</value>
   </data>
   <data name="Enabled" xml:space="preserve">
     <value>Activé</value>

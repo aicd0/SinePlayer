@@ -9,6 +9,7 @@ using Microsoft.UI.Xaml.Controls;
 
 using SinePlayer.Common.BaseUI;
 using SinePlayer.Core.Common.Utils;
+using SinePlayer.Data.Models.Media;
 using SinePlayer.Data.Models.Misc;
 
 namespace SinePlayer.Views.Pages.Settings;
@@ -75,6 +76,22 @@ internal sealed partial class GeneralSettingsView : BaseUserControl
         }
     }
 
+    private void DefaultReleaseDateFormatComboBox_SelectionChanged(object sender, SelectionChangedEventArgs e)
+    {
+        int index = ((ComboBox)sender).SelectedIndex;
+        List<GeneralSettingsViewModel.ReleaseDateFormatEntry> formats = ViewModel.DefaultReleaseDateFormats;
+        if (index < 0 || index >= formats.Count)
+        {
+            return;
+        }
+
+        ReleaseDateFormatEnum format = formats[index].Format;
+        if (AppSettingsModel.DefaultReleaseDateFormat != format)
+        {
+            AppSettingsModel.DefaultReleaseDateFormat = format;
+        }
+    }
+
     private void ClearAllHistoryButton_Click(object sender, RoutedEventArgs e)
     {
         CoroutineUtils.Run(() => MediaHistoryItemModel.ClearAsync());
@@ -96,6 +113,15 @@ internal sealed partial class GeneralSettingsView : BaseUserControl
         if (isChecked.HasValue)
         {
             AppSettingsModel.RestoreWindowState = isChecked.Value;
+        }
+    }
+
+    private void EnableSMTCCheckBox_Click(object sender, RoutedEventArgs e)
+    {
+        bool? isChecked = ((CheckBox)sender).IsChecked;
+        if (isChecked.HasValue)
+        {
+            AppSettingsModel.EnableSMTC = isChecked.Value;
         }
     }
 

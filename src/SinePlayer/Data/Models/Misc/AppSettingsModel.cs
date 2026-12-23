@@ -11,6 +11,7 @@ using SinePlayer.Core.Common.AppEnvironment;
 using SinePlayer.Core.Common.DebugTools;
 using SinePlayer.Core.Common.Lifecycle;
 using SinePlayer.Core.Database.JSON;
+using SinePlayer.Data.Models.Media;
 using SinePlayer.Data.Models.Playback;
 
 using Windows.Globalization;
@@ -31,6 +32,9 @@ internal static class AppSettingsModel
     //
     // Events
     //
+
+    private static readonly MutableLiveData<bool> _enableSMTCChangedLiveData = new();
+    public static ILiveData<bool> EnableSMTCChangedLiveData => _enableSMTCChangedLiveData;
 
     private static readonly MutableLiveData<bool> _keepScreenOnBehaviorChangeLiveData = new();
     public static ILiveData<bool> KeepScreenOnBehaviorChangedLiveData => _keepScreenOnBehaviorChangeLiveData;
@@ -458,6 +462,19 @@ internal static class AppSettingsModel
         }
     }
 
+    public static ReleaseDateFormatEnum DefaultReleaseDateFormat
+    {
+        get
+        {
+            return _db.Read(model => ConvertReleaseDateFormatFromJson(model.DefaultReleaseDateFormat));
+        }
+        set
+        {
+            _db.Write(model => model.DefaultReleaseDateFormat = ConvertReleaseDateFormatToJson(value));
+            _db.Save();
+        }
+    }
+
     public static KeepScreenOnBehaviorEnum KeepScreenOnBehavior
     {
         get
@@ -869,6 +886,20 @@ internal static class AppSettingsModel
         }
     }
 
+    public static bool EnableSMTC
+    {
+        get
+        {
+            return _db.Read(model => model.EnableSMTC ?? true);
+        }
+        set
+        {
+            _db.Write(model => model.EnableSMTC = value);
+            _db.Save();
+            _enableSMTCChangedLiveData.Emit(true);
+        }
+    }
+
     public static bool SendUsageData
     {
         get
@@ -1044,6 +1075,7 @@ internal static class AppSettingsModel
 
         _db.Write(newModel);
 
+        _enableSMTCChangedLiveData.Emit(true);
         _keepScreenOnBehaviorChangeLiveData.Emit(true);
         _keyboardShortcutsChangedLiveData.Emit(true);
         Language = Language; // Language config needs to be applied immediately to take effect on next launch
@@ -1116,6 +1148,26 @@ internal static class AppSettingsModel
             "CloseWindow" => CloseLastTabBehaviorEnum.CloseWindow,
             "OpenHomePage" => CloseLastTabBehaviorEnum.OpenHomePage,
             _ => CloseLastTabBehaviorEnum.CloseWindow,
+        };
+    }
+
+    private static string ConvertReleaseDateFormatToJson(ReleaseDateFormatEnum format)
+    {
+        return format switch
+        {
+            ReleaseDateFormatEnum.Long => ReleaseDateFormatEnumExt.RELEASE_DATE_FORMAT_LONG,
+            ReleaseDateFormatEnum.Year => ReleaseDateFormatEnumExt.RELEASE_DATE_FORMAT_YEAR,
+            _ => ReleaseDateFormatEnumExt.RELEASE_DATE_FORMAT_SHORT,
+        };
+    }
+
+    private static ReleaseDateFormatEnum ConvertReleaseDateFormatFromJson(string? format)
+    {
+        return format switch
+        {
+            ReleaseDateFormatEnumExt.RELEASE_DATE_FORMAT_LONG => ReleaseDateFormatEnum.Long,
+            ReleaseDateFormatEnumExt.RELEASE_DATE_FORMAT_YEAR => ReleaseDateFormatEnum.Year,
+            _ => ReleaseDateFormatEnum.Short,
         };
     }
 
@@ -1302,6 +1354,9 @@ internal static class AppSettingsModel
         [JsonPropertyName("CloseLastTabBehavior")]
         public string? CloseLastTabBehavior { get; set; }
 
+        [JsonPropertyName("DefaultReleaseDateFormat")]
+        public string? DefaultReleaseDateFormat { get; set; }
+
         [JsonPropertyName("EnabledFonts")]
         public List<string?>? EnabledFonts { get; set; }
 
@@ -1439,6 +1494,9 @@ internal static class AppSettingsModel
 
         [JsonPropertyName("RestoreLastPlaybackPosition")]
         public bool? RestoreLastPlaybackPosition { get; set; }
+
+        [JsonPropertyName("EnableSMTC")]
+        public bool? EnableSMTC { get; set; }
 
         [JsonPropertyName("RestoreWindowState")]
         public bool? RestoreWindowState { get; set; }

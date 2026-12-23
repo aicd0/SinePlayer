@@ -194,8 +194,8 @@ internal sealed partial class PlayerPage : BasePage
     private void InitializeTransportBar()
     {
         TransportBar.PlayPauseRequested += TogglePlayPause;
-        TransportBar.PreviousRequested += ViewModel.Previous;
-        TransportBar.NextRequested += ViewModel.Next;
+        TransportBar.PreviousRequested += PreviousMedia;
+        TransportBar.NextRequested += NextMedia;
         TransportBar.PlayQueueRequested += OpenPlayQueuePane;
         TransportBar.RepeatRequested += ViewModel.CycleRepeatMode;
         TransportBar.ShuffleRequested += ViewModel.ToggleShuffle;
@@ -647,7 +647,7 @@ internal sealed partial class PlayerPage : BasePage
             return _session;
         }
 
-        PlayerSession session = PlayerSessionManager.Shared.Acquire(_sessionId, out _sessionCreator);
+        PlayerSession session = PlayerSessionManager.Acquire(_sessionId, out _sessionCreator);
         session.StateChanged += Session_StateChanged;
         session.LoadingChanged += Session_LoadingChanged;
         session.PositionChanged += Session_PositionChanged;
@@ -687,7 +687,7 @@ internal sealed partial class PlayerPage : BasePage
                 await session.RemoveView(view);
             }
 
-            PlayerSessionManager.Shared.Release(session.Id);
+            PlayerSessionManager.Release(session.Id);
         });
     }
 
@@ -1288,6 +1288,16 @@ internal sealed partial class PlayerPage : BasePage
                 session.Play();
             }
         });
+    }
+
+    private void PreviousMedia()
+    {
+        _session?.Previous();
+    }
+
+    private void NextMedia()
+    {
+        _session?.Next();
     }
 
     private void SeekBackward()
@@ -1996,10 +2006,10 @@ internal sealed partial class PlayerPage : BasePage
                 AdjustZoom(zoomIn: false);
                 return true;
             case KeyboardShortcutActions.OpenNextItem:
-                ViewModel.Next();
+                NextMedia();
                 return true;
             case KeyboardShortcutActions.OpenPreviousItem:
-                ViewModel.Previous();
+                PreviousMedia();
                 return true;
             default:
                 return false;

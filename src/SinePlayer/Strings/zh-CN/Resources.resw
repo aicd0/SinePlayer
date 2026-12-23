@@ -399,6 +399,9 @@
   <data name="Default" xml:space="preserve">
     <value>默认</value>
   </data>
+  <data name="DefaultReleaseDateFormat" xml:space="preserve">
+    <value>默认发行日期格式</value>
+  </data>
   <data name="DefaultTags" xml:space="preserve">
     <value>默认标签</value>
   </data>
@@ -469,6 +472,9 @@ $files</value>
   </data>
   <data name="EnableCompressedFileCache" xml:space="preserve">
     <value>启用压缩文件缓存</value>
+  </data>
+  <data name="EnableSMTC" xml:space="preserve">
+    <value>启用系统媒体传输控件</value>
   </data>
   <data name="Enabled" xml:space="preserve">
     <value>已启用</value>

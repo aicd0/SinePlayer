@@ -112,6 +112,7 @@
                     <x:Double x:Key="MediaItemLargeLandscapeDesiredHeight">240</x:Double>
                     <x:Double x:Key="MediaItemMediumDesiredWidth">320</x:Double>
                     <x:Double x:Key="MediaItemMediumDesiredHeight">144</x:Double>
+                    <x:Double x:Key="NavigationBarIconFontSize">14</x:Double>
 
                     <Style TargetType="main:TitleBar">
                         <Setter Property="ButtonBackground" Value="Transparent" />

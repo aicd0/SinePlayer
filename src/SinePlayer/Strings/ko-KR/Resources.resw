@@ -399,6 +399,9 @@
   <data name="Default" xml:space="preserve">
     <value>기본</value>
   </data>
+  <data name="DefaultReleaseDateFormat" xml:space="preserve">
+    <value>기본 출시일 형식</value>
+  </data>
   <data name="DefaultTags" xml:space="preserve">
     <value>기본 태그</value>
   </data>
@@ -469,6 +472,9 @@ $files</value>
   </data>
   <data name="EnableCompressedFileCache" xml:space="preserve">
     <value>압축 파일 캐시 사용</value>
+  </data>
+  <data name="EnableSMTC" xml:space="preserve">
+    <value>시스템 미디어 전송 컨트롤 사용</value>
   </data>
   <data name="Enabled" xml:space="preserve">
     <value>활성화됨</value>

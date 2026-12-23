@@ -152,7 +152,7 @@ internal class PlaybackModel
         DispatchPlaybackStatusChange(PlaybackStateChangeReason.Next);
     }
 
-    public void Previous(bool fromOverScroll)
+    public void Previous()
     {
         if (_cursor <= 0)
         {
@@ -171,7 +171,7 @@ internal class PlaybackModel
         }
 
         ClampCursor();
-        DispatchPlaybackStatusChange(fromOverScroll ? PlaybackStateChangeReason.PreviousByOverScroll : PlaybackStateChangeReason.Previous);
+        DispatchPlaybackStatusChange(PlaybackStateChangeReason.Previous);
     }
 
     public PlaybackJsonModel ToJsonModel()

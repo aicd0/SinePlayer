@@ -124,7 +124,7 @@ internal sealed partial class ChooseImageView : BaseUserControl
 
         CoroutineUtils.Run(async () =>
         {
-            IImageSource? source = await ResolveImageSource(uri);
+            IImageSource? source = await ImageSourceResolver.Resolve(uri);
             if (source is null || token.IsCancellationRequested)
             {
                 return;
@@ -257,7 +257,7 @@ internal sealed partial class ChooseImageView : BaseUserControl
             return;
         }
 
-        IImageSource? source = await ResolveImageSource(uri);
+        IImageSource? source = await ImageSourceResolver.Resolve(uri);
         if (source is null)
         {
             Logger.W(TAG, $"The image '{uri}' could not be resolved, so it was not copied.");
@@ -320,16 +320,6 @@ internal sealed partial class ChooseImageView : BaseUserControl
         {
             Logger.W(TAG, $"What was in the clipboard could not be read: {exception.Message}");
         }
-    }
-
-    private static async Task<IImageSource?> ResolveImageSource(string uri)
-    {
-        if (ResourceUri.TryParse(uri, out ResourceUri? resourceUri))
-        {
-            return await resourceUri.ResolveImage();
-        }
-
-        return File.Exists(uri) ? new LocalFileImageSource(uri) : null;
     }
 
     private static async Task<string?> FindImageFilePathAsync(IReadOnlyList<IStorageItem> items)

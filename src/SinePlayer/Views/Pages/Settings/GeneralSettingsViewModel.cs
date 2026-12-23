@@ -1,6 +1,7 @@
 // Copyright (c) aicd0. All rights reserved.
 // Licensed under the GNU General Public License v3.0 or later.
 
+using System;
 using System.Collections.Generic;
 using System.ComponentModel;
 using System.Threading.Tasks;
@@ -8,6 +9,7 @@ using System.Threading.Tasks;
 using SinePlayer.Common.Localization;
 using SinePlayer.Core.Common.Utils;
 using SinePlayer.Core.Imaging;
+using SinePlayer.Data.Models.Media;
 using SinePlayer.Data.Models.Misc;
 
 namespace SinePlayer.Views.Pages.Settings;
@@ -96,6 +98,28 @@ internal partial class GeneralSettingsViewModel : INotifyPropertyChanged
         }
     }
 
+    private List<ReleaseDateFormatEntry> _defaultReleaseDateFormats = [];
+    public List<ReleaseDateFormatEntry> DefaultReleaseDateFormats
+    {
+        get => _defaultReleaseDateFormats;
+        set
+        {
+            _defaultReleaseDateFormats = value;
+            PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(DefaultReleaseDateFormats)));
+        }
+    }
+
+    private int _defaultReleaseDateFormatIndex = 0;
+    public int DefaultReleaseDateFormatIndex
+    {
+        get => _defaultReleaseDateFormatIndex;
+        set
+        {
+            _defaultReleaseDateFormatIndex = value;
+            PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(DefaultReleaseDateFormatIndex)));
+        }
+    }
+
     private bool _isClearHistoryEnabled = false;
     public bool IsClearHistoryEnabled
     {
@@ -129,6 +153,17 @@ internal partial class GeneralSettingsViewModel : INotifyPropertyChanged
         }
     }
 
+    private bool _enableSMTC = false;
+    public bool EnableSMTC
+    {
+        get => _enableSMTC;
+        set
+        {
+            _enableSMTC = value;
+            PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(EnableSMTC)));
+        }
+    }
+
     private int _imageMemoryCacheCapacity = 0;
     public int ImageMemoryCacheCapacity
     {
@@ -150,7 +185,9 @@ internal partial class GeneralSettingsViewModel : INotifyPropertyChanged
     {
         UpdateCloseLastTabBehavior();
         UpdateOpenItemBehaviors();
+        UpdateDefaultReleaseDateFormat();
         RestoreWindowState = AppSettingsModel.RestoreWindowState;
+        EnableSMTC = AppSettingsModel.EnableSMTC;
         ImageMemoryCacheCapacity = (int)(AppSettingsModel.ImageMemoryCacheCapacity / MEGABYTE);
         CoroutineUtils.Run(UpdateHistory);
     }
@@ -221,6 +258,19 @@ internal partial class GeneralSettingsViewModel : INotifyPropertyChanged
         }
     }
 
+    private void UpdateDefaultReleaseDateFormat()
+    {
+        List<ReleaseDateFormatEntry> entries = [
+            new(ReleaseDateFormatEnum.Short),
+            new(ReleaseDateFormatEnum.Long),
+            new(ReleaseDateFormatEnum.Year),
+        ];
+        ReleaseDateFormatEnum format = AppSettingsModel.DefaultReleaseDateFormat;
+        int selectedIndex = entries.FindIndex(entry => entry.Format == format);
+        DefaultReleaseDateFormats = entries;
+        DefaultReleaseDateFormatIndex = selectedIndex >= 0 ? selectedIndex : 0;
+    }
+
     private async Task UpdateHistory()
     {
         bool hasHistory = !await MediaHistoryItemModel.IsEmptyAsync();
@@ -250,6 +300,13 @@ internal partial class GeneralSettingsViewModel : INotifyPropertyChanged
                 };
             }
         }
+    }
+
+    public class ReleaseDateFormatEntry(ReleaseDateFormatEnum format)
+    {
+        public ReleaseDateFormatEnum Format => format;
+
+        public string Name => ReleaseDateFormatEnumExt.Format(DateTime.Now, format);
     }
 
     public class OpenItemBehaviorEntry(AppSettingsModel.OpenItemBehaviorEnum behavior)

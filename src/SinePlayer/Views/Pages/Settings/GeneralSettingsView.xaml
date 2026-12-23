@@ -36,6 +36,8 @@
                 <RowDefinition Height="Auto" />
                 <RowDefinition Height="8" />
                 <RowDefinition Height="Auto" />
+                <RowDefinition Height="8" />
+                <RowDefinition Height="Auto" />
             </Grid.RowDefinitions>
             <TextBlock
                 Grid.Row="0"
@@ -76,6 +78,19 @@
                 ItemsSource="{x:Bind ViewModel.OpenCollectionDefaultBehaviors, Mode=OneWay}"
                 SelectedIndex="{x:Bind ViewModel.OpenCollectionDefaultBehaviorIndex, Mode=TwoWay}"
                 SelectionChanged="OpenCollectionDefaultBehaviorComboBox_SelectionChanged" />
+            <TextBlock
+                Grid.Row="6"
+                Grid.Column="0"
+                VerticalAlignment="Center"
+                Text="{x:Bind StringResource.DefaultReleaseDateFormat}"
+                TextWrapping="Wrap" />
+            <ComboBox
+                Grid.Row="6"
+                Grid.Column="2"
+                DisplayMemberPath="Name"
+                ItemsSource="{x:Bind ViewModel.DefaultReleaseDateFormats, Mode=OneWay}"
+                SelectedIndex="{x:Bind ViewModel.DefaultReleaseDateFormatIndex, Mode=TwoWay}"
+                SelectionChanged="DefaultReleaseDateFormatComboBox_SelectionChanged" />
         </Grid>
         <CheckBox
             Margin="0,16,0,0"
@@ -86,6 +101,10 @@
             Click="SaveBrowsingHistoryCheckBox_Click"
             Content="{x:Bind StringResource.SaveBrowsingHistory}"
             IsChecked="{x:Bind ViewModel.SaveBrowsingHistory, Mode=TwoWay}" />
+        <CheckBox
+            Click="EnableSMTCCheckBox_Click"
+            Content="{x:Bind StringResource.EnableSMTC}"
+            IsChecked="{x:Bind ViewModel.EnableSMTC, Mode=TwoWay}" />
         <Grid Margin="0,16,0,0">
             <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="Auto" />

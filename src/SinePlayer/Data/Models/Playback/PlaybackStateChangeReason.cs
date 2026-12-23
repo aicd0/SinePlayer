@@ -9,5 +9,4 @@ internal enum PlaybackStateChangeReason
     Refresh,
     Next,
     Previous,
-    PreviousByOverScroll,
 }

@@ -399,6 +399,9 @@
   <data name="Default" xml:space="preserve">
     <value>Standard</value>
   </data>
+  <data name="DefaultReleaseDateFormat" xml:space="preserve">
+    <value>Standardformat für das Veröffentlichungsdatum</value>
+  </data>
   <data name="DefaultTags" xml:space="preserve">
     <value>Standard-Tags</value>
   </data>
@@ -469,6 +472,9 @@ $files</value>
   </data>
   <data name="EnableCompressedFileCache" xml:space="preserve">
     <value>Komprimierten Dateicache aktivieren</value>
+  </data>
+  <data name="EnableSMTC" xml:space="preserve">
+    <value>Systemmedien-Transportsteuerung aktivieren</value>
   </data>
   <data name="Enabled" xml:space="preserve">
     <value>Aktiviert</value>

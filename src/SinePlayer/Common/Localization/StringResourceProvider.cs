@@ -98,6 +98,7 @@ public class StringResourceProvider
     public string Decoder => GetResourceString("Decoder");
     public string DecreaseFontSize => GetResourceString("DecreaseFontSize");
     public string Default => GetResourceString("Default");
+    public string DefaultReleaseDateFormat => GetResourceString("DefaultReleaseDateFormat");
     public string DefaultTags => GetResourceString("DefaultTags");
     public string Delete => GetResourceString("Delete");
     public string DeleteFilesPrompt => GetResourceString("DeleteFilesPrompt");
@@ -120,6 +121,7 @@ public class StringResourceProvider
     public string Effects => GetResourceString("Effects");
     public string Enable => GetResourceString("Enable");
     public string EnableCompressedFileCache => GetResourceString("EnableCompressedFileCache");
+    public string EnableSMTC => GetResourceString("EnableSMTC");
     public string Enabled => GetResourceString("Enabled");
     public string EnterFullscreen => GetResourceString("EnterFullscreen");
     public string EnterNewTags => GetResourceString("EnterNewTags");

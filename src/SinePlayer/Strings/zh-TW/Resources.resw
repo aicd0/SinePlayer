@@ -399,6 +399,9 @@
   <data name="Default" xml:space="preserve">
     <value>預設</value>
   </data>
+  <data name="DefaultReleaseDateFormat" xml:space="preserve">
+    <value>預設發行日期格式</value>
+  </data>
   <data name="DefaultTags" xml:space="preserve">
     <value>預設標籤</value>
   </data>
@@ -467,6 +470,9 @@
   </data>
   <data name="EnableCompressedFileCache" xml:space="preserve">
     <value>啟用壓縮檔案快取</value>
+  </data>
+  <data name="EnableSMTC" xml:space="preserve">
+    <value>啟用系統媒體傳輸控制項</value>
   </data>
   <data name="Enabled" xml:space="preserve">
     <value>已啟用</value>
