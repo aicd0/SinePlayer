@@ -44,6 +44,8 @@ internal sealed partial class PlayerSession : IDisposable
     private const long ProgressSaveIntervalMilliseconds = 5000;
     private const int VolumeSaveDelayMilliseconds = 500;
 
+    private static readonly TimeSpan sPreviousMediaThreshold = TimeSpan.FromSeconds(3);
+
     private bool _disposed;
     private readonly AudioDeviceNotifier _audioDeviceNotifier = AudioDeviceNotifier.Shared;
     private readonly List<PlayerView> _views = [];
@@ -594,6 +596,27 @@ internal sealed partial class PlayerSession : IDisposable
     public void Pause()
     {
         _pipeline?.Pause();
+    }
+
+    public void Previous()
+    {
+        if (CurrentMedia is null)
+        {
+            return;
+        }
+
+        if (Playback.CanGoPrevious && Position < sPreviousMediaThreshold)
+        {
+            Playback.Previous();
+            return;
+        }
+
+        Seek(TimeSpan.Zero, SeekMode.Precise);
+    }
+
+    public void Next()
+    {
+        Playback.Next();
     }
 
     public void Seek(TimeSpan position, SeekMode mode)

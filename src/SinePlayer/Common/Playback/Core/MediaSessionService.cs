@@ -260,7 +260,7 @@ internal static partial class MediaSessionService
         controls.IsPlayEnabled = true;
         controls.IsPauseEnabled = true;
         controls.IsNextEnabled = hasItems && playback.CanGoNext;
-        controls.IsPreviousEnabled = hasItems && playback.CanGoPrevious;
+        controls.IsPreviousEnabled = true;
         controls.PlaybackStatus = ResolvePlaybackStatus(session);
 
         if (reloadMetadata || media.Id != sDisplayedMediaId)
@@ -355,10 +355,10 @@ internal static partial class MediaSessionService
                 session.Pause();
                 break;
             case SystemMediaTransportControlsButton.Next:
-                session.Playback.Next();
+                session.Next();
                 break;
             case SystemMediaTransportControlsButton.Previous:
-                session.Playback.Previous();
+                session.Previous();
                 break;
         }
     }

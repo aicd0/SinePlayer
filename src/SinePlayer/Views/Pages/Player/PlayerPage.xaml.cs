@@ -194,8 +194,8 @@ internal sealed partial class PlayerPage : BasePage
     private void InitializeTransportBar()
     {
         TransportBar.PlayPauseRequested += TogglePlayPause;
-        TransportBar.PreviousRequested += ViewModel.Previous;
-        TransportBar.NextRequested += ViewModel.Next;
+        TransportBar.PreviousRequested += PreviousMedia;
+        TransportBar.NextRequested += NextMedia;
         TransportBar.PlayQueueRequested += OpenPlayQueuePane;
         TransportBar.RepeatRequested += ViewModel.CycleRepeatMode;
         TransportBar.ShuffleRequested += ViewModel.ToggleShuffle;
@@ -1290,6 +1290,16 @@ internal sealed partial class PlayerPage : BasePage
         });
     }
 
+    private void PreviousMedia()
+    {
+        _session?.Previous();
+    }
+
+    private void NextMedia()
+    {
+        _session?.Next();
+    }
+
     private void SeekBackward()
     {
         SeekBy(-GetSeekStepMs(AppSettingsModel.SeekBackwardSeconds));
@@ -1996,10 +2006,10 @@ internal sealed partial class PlayerPage : BasePage
                 AdjustZoom(zoomIn: false);
                 return true;
             case KeyboardShortcutActions.OpenNextItem:
-                ViewModel.Next();
+                NextMedia();
                 return true;
             case KeyboardShortcutActions.OpenPreviousItem:
-                ViewModel.Previous();
+                PreviousMedia();
                 return true;
             default:
                 return false;

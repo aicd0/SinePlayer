@@ -206,16 +206,6 @@ internal partial class PlayerPageViewModel : INotifyPropertyChanged
         UpdateFavoriteStatusInternal(media);
     }
 
-    public void Next()
-    {
-        Playback.Next();
-    }
-
-    public void Previous()
-    {
-        Playback.Previous();
-    }
-
     public void SetDuration(long durationMs)
     {
         _positionMs = 0;
@@ -311,7 +301,7 @@ internal partial class PlayerPageViewModel : INotifyPropertyChanged
         }
 
         IsPlaybackNextEnabled = _playback.CanGoNext;
-        IsPlaybackPreviousEnabled = _playback.CanGoPrevious;
+        IsPlaybackPreviousEnabled = _playback.CurrentItem is not null;
         PlaybackChangeLiveData.Emit(true);
     }
 
@@ -330,9 +320,7 @@ internal partial class PlayerPageViewModel : INotifyPropertyChanged
 
     private void Playback_PlaybackStateChanged(PlaybackStateChangedEventArgs args)
     {
-        IsPlaybackNextEnabled = Playback.CanGoNext;
-        IsPlaybackPreviousEnabled = Playback.CanGoPrevious;
-        PlaybackChangeLiveData.Emit(true);
+        UpdatePlaybackState();
     }
 
     private void UpdateFavoriteStatusInternal(MediaModel media)
