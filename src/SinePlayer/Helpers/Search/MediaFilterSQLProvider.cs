@@ -6,9 +6,9 @@ using System.Collections.Generic;
 using System.Globalization;
 using System.Text;
 
-using SinePlayer.Common.Expression;
-using SinePlayer.Common.Expression.Filter.Sql;
 using SinePlayer.Core.Database.SqlHelpers;
+using SinePlayer.Core.Expressions.Common;
+using SinePlayer.Core.Expressions.Filter.Sql;
 using SinePlayer.Data.Models.Media;
 using SinePlayer.Data.Tables;
 

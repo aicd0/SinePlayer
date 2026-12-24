@@ -6,14 +6,14 @@ using System.Collections.ObjectModel;
 using System.ComponentModel;
 using System.Threading.Tasks;
 
-using SinePlayer.Common.Expression;
-using SinePlayer.Common.Expression.Filter;
-using SinePlayer.Common.Expression.Filter.Sql;
 using SinePlayer.Common.Localization;
 using SinePlayer.Core.Common.DebugTools;
 using SinePlayer.Core.Common.Lifecycle;
 using SinePlayer.Core.Common.Utils;
 using SinePlayer.Core.Database.SqlHelpers;
+using SinePlayer.Core.Expressions.Common;
+using SinePlayer.Core.Expressions.Filter;
+using SinePlayer.Core.Expressions.Filter.Sql;
 using SinePlayer.Data.Models.Media;
 using SinePlayer.Data.Models.Misc;
 using SinePlayer.Data.Tables;

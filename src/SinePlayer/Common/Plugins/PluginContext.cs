@@ -10,12 +10,12 @@ using System.Threading.Tasks;
 
 using Microsoft.UI.Xaml.Controls;
 
-using SinePlayer.Common.Expression;
 using SinePlayer.Common.Misc;
 using SinePlayer.Common.Utils;
 using SinePlayer.Core.Common.AppEnvironment;
 using SinePlayer.Core.Common.DebugTools;
 using SinePlayer.Core.Database.SqlHelpers;
+using SinePlayer.Core.Expressions.Common;
 using SinePlayer.Data.Database;
 using SinePlayer.Data.Models.Media;
 using SinePlayer.Data.Tables;
@@ -349,7 +349,7 @@ internal partial class PluginContext : IPluginContext
 
     private static ICondition? ParseFilterExpression(string expression)
     {
-        Common.Expression.Filter.ExpressionToken token;
+        Core.Expressions.Filter.ExpressionToken token;
         try
         {
             token = ExpressionParser.ParseFilter(expression);
@@ -363,7 +363,7 @@ internal partial class PluginContext : IPluginContext
         ICondition condition;
         try
         {
-            condition = Common.Expression.Filter.Sql.SQLGenerator.CreateQuery(token, new MediaFilterSQLProvider());
+            condition = Core.Expressions.Filter.Sql.SQLGenerator.CreateQuery(token, new MediaFilterSQLProvider());
         }
         catch (Exception ex)
         {

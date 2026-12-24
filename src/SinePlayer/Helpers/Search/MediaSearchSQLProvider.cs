@@ -1,16 +1,16 @@
 // Copyright (c) aicd0. All rights reserved.
 // Licensed under the GNU General Public License v3.0 or later.
 
-using SinePlayer.Common.Expression;
-using SinePlayer.Common.Expression.Search.Sql;
 using SinePlayer.Core.Database.SqlHelpers;
+using SinePlayer.Core.Expressions.Common;
+using SinePlayer.Core.Expressions.Search.Sql;
 using SinePlayer.Data.Tables;
 
 namespace SinePlayer.Helpers.Search;
 
-internal class MediaSearchSQLProvider(Common.Expression.Filter.Sql.ISQLCommandProvider expProvider) : ISQLCommandProvider
+internal class MediaSearchSQLProvider(Core.Expressions.Filter.Sql.ISQLCommandProvider expProvider) : ISQLCommandProvider
 {
-    private readonly Common.Expression.Filter.Sql.ISQLCommandProvider _expProvider = expProvider;
+    private readonly Core.Expressions.Filter.Sql.ISQLCommandProvider _expProvider = expProvider;
 
     public bool IsHiddenFilter(string key)
     {
@@ -28,7 +28,7 @@ internal class MediaSearchSQLProvider(Common.Expression.Filter.Sql.ISQLCommandPr
         {
             case MediaSQLProviderUtils.VAR_EXP:
                 {
-                    Common.Expression.Filter.ExpressionToken token;
+                    Core.Expressions.Filter.ExpressionToken token;
                     try
                     {
                         token = ExpressionParser.ParseFilter(value);
@@ -41,7 +41,7 @@ internal class MediaSearchSQLProvider(Common.Expression.Filter.Sql.ISQLCommandPr
                     ICondition condition;
                     try
                     {
-                        condition = Common.Expression.Filter.Sql.SQLGenerator.CreateQuery(token, _expProvider);
+                        condition = Core.Expressions.Filter.Sql.SQLGenerator.CreateQuery(token, _expProvider);
                     }
                     catch (ExpressionException)
                     {

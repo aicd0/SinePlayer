@@ -462,6 +462,19 @@ internal static class AppSettingsModel
         }
     }
 
+    public static LinksModel DefaultLinks
+    {
+        get
+        {
+            return _db.Read(model => LinksModel.FromJsonModel(model.DefaultLinks));
+        }
+        set
+        {
+            _db.Write(model => model.DefaultLinks = value.ToJsonModel());
+            _db.Save();
+        }
+    }
+
     public static ReleaseDateFormatEnum DefaultReleaseDateFormat
     {
         get
@@ -1353,6 +1366,9 @@ internal static class AppSettingsModel
 
         [JsonPropertyName("CloseLastTabBehavior")]
         public string? CloseLastTabBehavior { get; set; }
+
+        [JsonPropertyName("DefaultLinks")]
+        public LinksModel.JsonModel? DefaultLinks { get; set; }
 
         [JsonPropertyName("DefaultReleaseDateFormat")]
         public string? DefaultReleaseDateFormat { get; set; }

@@ -13,7 +13,6 @@ using Microsoft.UI.Xaml.Media;
 using SinePlayer.Common.Actions;
 using SinePlayer.Common.Actions.Components;
 using SinePlayer.Common.Actions.Providers;
-using SinePlayer.Common.Expression;
 using SinePlayer.Common.Localization;
 using SinePlayer.Common.Misc;
 using SinePlayer.Common.Plugins;
@@ -21,6 +20,7 @@ using SinePlayer.Common.Storage;
 using SinePlayer.Common.Utils;
 using SinePlayer.Core.Common.ErrorHandling;
 using SinePlayer.Core.Common.Utils;
+using SinePlayer.Core.Expressions.Common;
 using SinePlayer.Data.Models.Favorite;
 using SinePlayer.Data.Models.Media;
 using SinePlayer.Data.Models.Misc;
@@ -291,35 +291,45 @@ internal static class MediaMenuCreator
         return items;
     }
 
-    public static async Task<List<BaseMenuFlyoutItemModel>> CreateTagLinkMenuItems(string tagCategory, string tag, ActionHandler actionHandler)
+    public static async Task<List<BaseMenuFlyoutItemModel>> CreateTagLinkMenuItems(
+        string tagCategory, string tag, ActionHandler actionHandler,
+        MediaModel? media = null)
     {
-        Dictionary<string, TagLinkModel.LinkModel> linkMap = [];
+        Dictionary<string, LinksModel.LinkModel> linkMap = [];
+        Dictionary<string, string>? mediaVariables = media is null ? null : CreateMediaVariables(media);
+        Dictionary<string, string> variables = CreateTagVariables(tagCategory, tag, mediaVariables);
 
         TagCategoryInfoModel? tagCategoryInfo = await TagCategoryInfoModel.Get(tagCategory);
         if (tagCategoryInfo is not null)
         {
-            var linkModel = TagLinkModel.Parse(tagCategoryInfo.GetExt(TagCategoryInfoExt.LINKS));
-            foreach (TagLinkModel.LinkModel item in linkModel.Links)
+            var linkModel = LinksModel.Parse(tagCategoryInfo.GetExt(TagCategoryInfoExt.LINKS));
+            foreach (LinksModel.LinkModel item in linkModel.Links)
             {
-                item.ReplaceTagVariables(tagCategory, tag);
-                linkMap[item.Name] = item;
+                LinksModel.LinkModel? evaluated = item.GetEvaluatedLink(variables);
+                if (evaluated is not null)
+                {
+                    linkMap[evaluated.Name] = evaluated;
+                }
             }
         }
 
         TagInfoModel? tagInfo = await TagInfoModel.Get(tagCategory, tag);
         if (tagInfo is not null)
         {
-            var linkModel = TagLinkModel.Parse(tagInfo.GetExt(TagInfoExt.LINKS));
-            foreach (TagLinkModel.LinkModel item in linkModel.Links)
+            var linkModel = LinksModel.Parse(tagInfo.GetExt(TagInfoExt.LINKS));
+            foreach (LinksModel.LinkModel item in linkModel.Links)
             {
-                item.ReplaceTagVariables(tagCategory, tag);
-                linkMap[item.Name] = item;
+                LinksModel.LinkModel? evaluated = item.GetEvaluatedLink(variables);
+                if (evaluated is not null)
+                {
+                    linkMap[evaluated.Name] = evaluated;
+                }
             }
         }
 
-        List<TagLinkModel.LinkModel> links = [.. linkMap.Values];
+        List<LinksModel.LinkModel> links = [.. linkMap.Values];
         links.Sort((a, b) => a.Name.CompareTo(b.Name));
-        return CreateLinkMenuItems(actionHandler, links);
+        return CreateLinkMenuItems(actionHandler, links, variables);
     }
 
     public static BaseMenuFlyoutItemModel CreateSelectMenuItem(ActionHandler actionHandler)
@@ -573,32 +583,40 @@ internal static class MediaMenuCreator
 
     private static async Task<List<BaseMenuFlyoutItemModel>> CreateMediaLinkMenuItems(MediaModel media, ActionHandler actionHandler)
     {
-        Dictionary<string, TagLinkModel.LinkModel> linkMap = [];
+        Dictionary<string, LinksModel.LinkModel> linkMap = [];
+        Dictionary<string, string> mediaVariables = CreateMediaVariables(media);
 
         foreach (KeyValuePair<string, MediaTagCategory> tagItem in media.Tags)
         {
             string tagCategory = tagItem.Key;
             TagCategoryInfoModel? tagCategoryInfo = await TagCategoryInfoModel.Get(tagCategory);
-            List<TagLinkModel.LinkModel> tagCategoryLinks = tagCategoryInfo is null ? [] :
-                TagLinkModel.Parse(tagCategoryInfo.GetExt(TagCategoryInfoExt.LINKS)).Links;
+            List<LinksModel.LinkModel> tagCategoryLinks = tagCategoryInfo is null ? [] :
+                LinksModel.Parse(tagCategoryInfo.GetExt(TagCategoryInfoExt.LINKS)).Links;
             foreach (string tag in tagItem.Value.Tags)
             {
-                foreach (TagLinkModel.LinkModel item in tagCategoryLinks)
+                Dictionary<string, string> tagVariables = CreateTagVariables(tagCategory, tag, mediaVariables);
+                foreach (LinksModel.LinkModel item in tagCategoryLinks)
                 {
-                    item.Name = $"{item.Name} ({tag})";
-                    item.ReplaceTagVariables(tagCategory, tag);
-                    linkMap[item.Name] = item;
+                    LinksModel.LinkModel? evaluated = item.GetEvaluatedLink(tagVariables);
+                    if (evaluated is not null)
+                    {
+                        evaluated.Name = $"{evaluated.Name} ({tag})";
+                        linkMap[evaluated.Name] = evaluated;
+                    }
                 }
 
                 TagInfoModel? tagInfo = await TagInfoModel.Get(tagCategory, tag);
                 if (tagInfo is not null)
                 {
-                    var linkModel = TagLinkModel.Parse(tagInfo.GetExt(TagInfoExt.LINKS));
-                    foreach (TagLinkModel.LinkModel item in linkModel.Links)
+                    var linkModel = LinksModel.Parse(tagInfo.GetExt(TagInfoExt.LINKS));
+                    foreach (LinksModel.LinkModel item in linkModel.Links)
                     {
-                        item.Name = $"{item.Name} ({tag})";
-                        item.ReplaceTagVariables(tagCategory, tag);
-                        linkMap[item.Name] = item;
+                        LinksModel.LinkModel? evaluated = item.GetEvaluatedLink(tagVariables);
+                        if (evaluated is not null)
+                        {
+                            evaluated.Name = $"{evaluated.Name} ({tag})";
+                            linkMap[evaluated.Name] = evaluated;
+                        }
                     }
                 }
             }
@@ -606,24 +624,43 @@ internal static class MediaMenuCreator
 
         {
             string? linkJson = media.GetExt(MediaExt.LINKS);
-            var linkModel = TagLinkModel.Parse(linkJson);
-            foreach (TagLinkModel.LinkModel item in linkModel.Links)
+            var linkModel = LinksModel.Parse(linkJson);
+            foreach (LinksModel.LinkModel item in linkModel.Links)
             {
-                linkMap[item.Name] = item;
+                LinksModel.LinkModel? evaluated = item.GetEvaluatedLink(mediaVariables);
+                if (evaluated is not null)
+                {
+                    linkMap[evaluated.Name] = evaluated;
+                }
             }
         }
 
-        List<TagLinkModel.LinkModel> links = [.. linkMap.Values];
+        List<LinksModel.LinkModel> links = [.. linkMap.Values];
         links.Sort((a, b) => a.Name.CompareTo(b.Name));
-        return CreateLinkMenuItems(actionHandler, links);
+        return CreateLinkMenuItems(actionHandler, links, mediaVariables);
     }
 
-    private static List<BaseMenuFlyoutItemModel> CreateLinkMenuItems(ActionHandler actionHandler, List<TagLinkModel.LinkModel> links)
+    private static List<BaseMenuFlyoutItemModel> CreateLinkMenuItems(ActionHandler actionHandler, List<LinksModel.LinkModel> links, IReadOnlyDictionary<string, string> variables)
     {
         List<BaseMenuFlyoutItemModel> items = [];
-        if (links.Count > 0)
+        List<LinksModel.LinkModel> allLinks = [.. links];
+        foreach (LinksModel.LinkModel defaultLink in AppSettingsModel.DefaultLinks.Links)
         {
-            foreach (TagLinkModel.LinkModel link in links)
+            if (string.IsNullOrEmpty(defaultLink.Name) || string.IsNullOrEmpty(defaultLink.Link))
+            {
+                continue;
+            }
+
+            LinksModel.LinkModel? evaluated = defaultLink.GetEvaluatedLink(variables);
+            if (evaluated is not null)
+            {
+                allLinks.Add(evaluated);
+            }
+        }
+
+        if (allLinks.Count > 0)
+        {
+            foreach (LinksModel.LinkModel link in allLinks)
             {
                 items.Add(new SimpleMenuFlyoutItemModel()
                 {
@@ -698,6 +735,24 @@ internal static class MediaMenuCreator
         }
 
         return items;
+    }
+
+    private static Dictionary<string, string> CreateMediaVariables(MediaModel media)
+    {
+        return new Dictionary<string, string>
+        {
+            ["title"] = media.Title,
+            ["title1"] = media.Title1,
+            ["title2"] = media.Title2,
+        };
+    }
+
+    private static Dictionary<string, string> CreateTagVariables(string tagCategory, string tag, Dictionary<string, string>? mediaVariables)
+    {
+        Dictionary<string, string> variables = mediaVariables is null ? [] : new(mediaVariables);
+        variables["tag"] = tag;
+        variables["tag_category"] = tagCategory;
+        return variables;
     }
 
     private static string TrimText(string text)

@@ -12,10 +12,10 @@ using SinePlayer.Common.Actions;
 using SinePlayer.Common.Actions.Components;
 using SinePlayer.Common.Actions.Providers;
 using SinePlayer.Common.BaseUI;
-using SinePlayer.Common.Expression;
 using SinePlayer.Common.Localization;
 using SinePlayer.Core.Common.Algorithm;
 using SinePlayer.Core.Common.Utils;
+using SinePlayer.Core.Expressions.Common;
 using SinePlayer.Data.Models.Media;
 using SinePlayer.Helpers.MenuFlyoutHelpers;
 using SinePlayer.Helpers.Navigation;
@@ -126,7 +126,9 @@ internal partial class TagCollectionViewModel(string name) : BaseViewModel, INot
         {
             Text = StringResourceProvider.Instance.Links,
             Icon = new FontIconSource() { Glyph = "\uE71B" },
-            Items = await MediaMenuCreator.CreateTagLinkMenuItems(tagCategory, tag, actionHandler),
+            Items = await MediaMenuCreator.CreateTagLinkMenuItems(
+                tagCategory, tag, actionHandler,
+                media: media),
         });
 
         items.Add(new SimpleMenuFlyoutItemModel()

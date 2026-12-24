@@ -11,6 +11,7 @@ using SinePlayer.Common.BaseUI;
 using SinePlayer.Core.Common.Utils;
 using SinePlayer.Data.Models.Media;
 using SinePlayer.Data.Models.Misc;
+using SinePlayer.Views.Dialogs.EditDefaultLinks;
 
 namespace SinePlayer.Views.Pages.Settings;
 
@@ -90,6 +91,15 @@ internal sealed partial class GeneralSettingsView : BaseUserControl
         {
             AppSettingsModel.DefaultReleaseDateFormat = format;
         }
+    }
+
+    private void EditDefaultLinksButton_Click(object sender, RoutedEventArgs e)
+    {
+        CoroutineUtils.Run(async () =>
+        {
+            var dialog = new EditDefaultLinksDialog();
+            await dialog.ShowAsync(ViewModel.Shared.WindowId);
+        });
     }
 
     private void ClearAllHistoryButton_Click(object sender, RoutedEventArgs e)

@@ -9,6 +9,7 @@ using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 
 using SinePlayer.Common.BaseUI;
+using SinePlayer.Common.Utils;
 using SinePlayer.Core.Common.Utils;
 using SinePlayer.Data.Models.Media;
 
@@ -142,6 +143,11 @@ internal sealed partial class EditMediaInfoDialog : BaseContentDialog
     private void ResetPlayerSettingsCheckBox_Click(object sender, RoutedEventArgs e)
     {
         ViewModel.SetResetPlayerSettings(((CheckBox)sender).IsChecked == true);
+    }
+
+    private void LinksTipButton_Click(object sender, RoutedEventArgs e)
+    {
+        CoroutineUtils.Run(() => ThirdPartyLauncher.OpenDocument("LinkExpression.html"));
     }
 
     private void CoverImageField_Changed(object? sender, EventArgs e)

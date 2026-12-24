@@ -399,6 +399,9 @@
   <data name="Default" xml:space="preserve">
     <value>Por defecto</value>
   </data>
+  <data name="DefaultLinks" xml:space="preserve">
+    <value>Enlaces predeterminados</value>
+  </data>
   <data name="DefaultReleaseDateFormat" xml:space="preserve">
     <value>Formato de fecha de lanzamiento predeterminado</value>
   </data>

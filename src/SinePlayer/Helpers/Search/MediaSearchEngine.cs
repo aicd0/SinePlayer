@@ -6,11 +6,11 @@ using System.Collections.Generic;
 using System.Threading;
 using System.Threading.Tasks;
 
-using SinePlayer.Common.Expression;
 using SinePlayer.Common.Utils;
 using SinePlayer.Core.Common.DebugTools;
 using SinePlayer.Core.Common.Threading;
 using SinePlayer.Core.Database.SqlHelpers;
+using SinePlayer.Core.Expressions.Common;
 using SinePlayer.Data.Models.Media;
 using SinePlayer.Data.Tables;
 
@@ -88,7 +88,7 @@ internal class MediaSearchEngine
 
     private ICondition? ParseExpression(string expression)
     {
-        Common.Expression.Filter.ExpressionToken token;
+        Core.Expressions.Filter.ExpressionToken token;
         try
         {
             token = ExpressionParser.ParseFilter(expression);
@@ -102,7 +102,7 @@ internal class MediaSearchEngine
         ICondition condition;
         try
         {
-            condition = Common.Expression.Filter.Sql.SQLGenerator.CreateQuery(token, new MediaFilterSQLProvider());
+            condition = Core.Expressions.Filter.Sql.SQLGenerator.CreateQuery(token, new MediaFilterSQLProvider());
         }
         catch (Exception ex)
         {
@@ -115,7 +115,7 @@ internal class MediaSearchEngine
 
     private ICondition? ParseSearchExpresssion(string expression, bool includeHidden, out List<string> remainingKeywords)
     {
-        List<Common.Expression.Search.ExpressionToken> tokens;
+        List<Core.Expressions.Search.ExpressionToken> tokens;
         try
         {
             tokens = ExpressionParser.ParseSearch(expression);
@@ -130,7 +130,7 @@ internal class MediaSearchEngine
         ICondition condition;
         try
         {
-            condition = Common.Expression.Search.Sql.SQLGenerator.CreateQuery(tokens, includeHidden, new MediaSearchSQLProvider(new MediaFilterSQLProvider()), out remainingKeywords);
+            condition = Core.Expressions.Search.Sql.SQLGenerator.CreateQuery(tokens, includeHidden, new MediaSearchSQLProvider(new MediaFilterSQLProvider()), out remainingKeywords);
         }
         catch (Exception ex)
         {
