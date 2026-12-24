@@ -739,6 +739,11 @@ internal sealed partial class PlayerPage : BasePage
         ViewModel.IsPlayingLiveData.Emit(state == MediaEngineState.Playing);
         ViewModel.IsPlaying = state == MediaEngineState.Playing;
 
+        if (state == MediaEngineState.Playing)
+        {
+            HidePrompt();
+        }
+
         if (state == MediaEngineState.Error)
         {
             EmitError(message ?? "Unknown error");
@@ -1732,29 +1737,40 @@ internal sealed partial class PlayerPage : BasePage
     private const int PromptDurationMilliseconds = 3000;
 
     private DispatcherQueueTimer? _promptTimer;
+    private bool _isPromptForever;
+
+    private void StopPromptTimer()
+    {
+        DispatcherQueueTimer? timer = _promptTimer;
+        _promptTimer = null;
+        if (timer is null)
+        {
+            return;
+        }
+
+        timer.Stop();
+        timer.Tick -= PromptTimer_Tick;
+    }
 
     private void PromptTemporary(string message)
     {
-        ShowPrompt(message, autoHide: true);
+        ShowPrompt(message, isForever: false);
     }
 
     private void PromptForever(string message)
     {
-        ShowPrompt(message, autoHide: false);
+        ShowPrompt(message, isForever: true);
     }
 
-    private void ShowPrompt(string message, bool autoHide)
+    private void ShowPrompt(string message, bool isForever)
     {
         StopPromptTimer();
+
+        _isPromptForever = isForever;
 
         UpdatePromptMargin();
         PromptText.Text = message;
         PromptBox.Visibility = Visibility.Visible;
-
-        if (!autoHide)
-        {
-            return;
-        }
 
         DispatcherQueueTimer timer = DispatcherQueue.CreateTimer();
         timer.Interval = TimeSpan.FromMilliseconds(PromptDurationMilliseconds);
@@ -1768,21 +1784,25 @@ internal sealed partial class PlayerPage : BasePage
     {
         StopPromptTimer();
 
-        PromptBox.Visibility = Visibility.Collapsed;
-        PromptText.Text = string.Empty;
+        bool keepPrompt = _isPromptForever && !ViewModel.IsPlaying;
+        _isPromptForever = false;
+
+        if (!keepPrompt)
+        {
+            HidePrompt();
+        }
+
     }
 
-    private void StopPromptTimer()
+    private void HidePrompt()
     {
-        DispatcherQueueTimer? timer = _promptTimer;
-        _promptTimer = null;
-        if (timer is null)
+        if (_isPromptForever || _promptTimer is not null)
         {
             return;
         }
 
-        timer.Stop();
-        timer.Tick -= PromptTimer_Tick;
+        PromptBox.Visibility = Visibility.Collapsed;
+        PromptText.Text = string.Empty;
     }
 
     private void UpdatePromptMargin()
