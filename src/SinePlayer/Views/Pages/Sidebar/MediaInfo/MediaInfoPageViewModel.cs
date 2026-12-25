@@ -27,6 +27,7 @@ internal partial class MediaInfoPageViewModel : INotifyPropertyChanged
     public event PropertyChangedEventHandler? PropertyChanged;
 
     private ActionHandler _actionHandler = ActionHandler.Dummy;
+    private readonly List<(MediaModel Model, string Title)> _targetSnapshots = [];
     private MediaModel? _rootMedia;
     private MediaModel? _selectedMedia;
     private List<MediaModel> _containingCollections = [];
@@ -38,6 +39,11 @@ internal partial class MediaInfoPageViewModel : INotifyPropertyChanged
         get => _isEmpty;
         set
         {
+            if (_isEmpty == value)
+            {
+                return;
+            }
+
             _isEmpty = value;
             PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(IsEmpty)));
         }
@@ -49,6 +55,11 @@ internal partial class MediaInfoPageViewModel : INotifyPropertyChanged
         get => _isTargetSelectorVisible;
         private set
         {
+            if (_isTargetSelectorVisible == value)
+            {
+                return;
+            }
+
             _isTargetSelectorVisible = value;
             PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(IsTargetSelectorVisible)));
         }
@@ -60,6 +71,11 @@ internal partial class MediaInfoPageViewModel : INotifyPropertyChanged
         get => _selectedTargetIndex;
         private set
         {
+            if (_selectedTargetIndex == value)
+            {
+                return;
+            }
+
             _selectedTargetIndex = value;
             PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(SelectedTargetIndex)));
         }
@@ -71,6 +87,11 @@ internal partial class MediaInfoPageViewModel : INotifyPropertyChanged
         get => _isMedia;
         private set
         {
+            if (_isMedia == value)
+            {
+                return;
+            }
+
             _isMedia = value;
             PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(IsMedia)));
         }
@@ -130,6 +151,11 @@ internal partial class MediaInfoPageViewModel : INotifyPropertyChanged
         get => _rating;
         set
         {
+            if (_rating == value)
+            {
+                return;
+            }
+
             _rating = value;
             PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(Rating)));
         }
@@ -157,6 +183,11 @@ internal partial class MediaInfoPageViewModel : INotifyPropertyChanged
         get => _coverImageUri;
         private set
         {
+            if (_coverImageUri == value)
+            {
+                return;
+            }
+
             _coverImageUri = value;
             PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(CoverImageUri)));
             PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(IsCoverImageVisible)));
@@ -169,6 +200,11 @@ internal partial class MediaInfoPageViewModel : INotifyPropertyChanged
         get => _hasAnyTags;
         set
         {
+            if (_hasAnyTags == value)
+            {
+                return;
+            }
+
             _hasAnyTags = value;
             PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(HasAnyTags)));
         }
@@ -199,7 +235,7 @@ internal partial class MediaInfoPageViewModel : INotifyPropertyChanged
 
         _rootMedia = media;
         _containingCollections = [];
-        RebuildTargets();
+        SyncTargets();
         RefreshTargets();
     }
 
@@ -211,7 +247,12 @@ internal partial class MediaInfoPageViewModel : INotifyPropertyChanged
             return;
         }
 
-        RebuildTargets();
+        SyncTargets();
+
+        if (_selectedMedia is { } selected && updatedIds.Contains(selected.Id))
+        {
+            LoadMediaInfo();
+        }
     }
 
     public void RefreshTargets()
@@ -226,7 +267,11 @@ internal partial class MediaInfoPageViewModel : INotifyPropertyChanged
         {
             IReadOnlySet<long> collectionIds = await CollectionModel.GetCollectionIdsContainingAll((List<long>)[root.Id]);
             List<MediaModel> collections = await MediaModel.BatchFromId(collectionIds);
-            collections.Sort(CompareByTitle);
+            collections.Sort((a, b) =>
+            {
+                int result = string.Compare(a.Title, b.Title, ignoreCase: true);
+                return result != 0 ? result : a.Id.CompareTo(b.Id);
+            });
             await MainThreadUtils.RunInMainThread(() =>
             {
                 if (_rootMedia != root)
@@ -235,7 +280,7 @@ internal partial class MediaInfoPageViewModel : INotifyPropertyChanged
                 }
 
                 _containingCollections = collections;
-                RebuildTargets();
+                SyncTargets();
             });
         });
     }
@@ -247,7 +292,7 @@ internal partial class MediaInfoPageViewModel : INotifyPropertyChanged
             return;
         }
 
-        SelectTarget(Targets[index]);
+        SetSelectedTarget(Targets[index]);
     }
 
     public bool AddNewTags(string command)
@@ -348,25 +393,62 @@ internal partial class MediaInfoPageViewModel : INotifyPropertyChanged
         LoadMediaInfo();
     }
 
-    private void RebuildTargets()
+    private void SyncTargets()
     {
-        MediaModel? selected = _selectedMedia;
-        Targets.Clear();
+        List<MediaModel> desiredTargets = [];
         if (_rootMedia is { } root)
         {
-            Targets.Add(root);
-            foreach (MediaModel collection in _containingCollections)
+            desiredTargets.Add(root);
+            desiredTargets.AddRange(_containingCollections);
+        }
+
+        if (TargetsMatch(desiredTargets))
+        {
+            return;
+        }
+
+        MediaModel? selected = _selectedMedia;
+        if (selected is null || !desiredTargets.Contains(selected))
+        {
+            selected = desiredTargets.Count > 0 ? desiredTargets[0] : null;
+        }
+
+        _targetSnapshots.Clear();
+        Targets.Clear();
+        foreach (MediaModel target in desiredTargets)
+        {
+            Targets.Add(target);
+            _targetSnapshots.Add((target, target.Title));
+        }
+
+        IsTargetSelectorVisible = Targets.Count > 1;
+
+        // Target items were replaced, so the selector binding must be reapplied even if the selection is unchanged.
+        SelectedTargetIndex = -1;
+        SetSelectedTarget(selected);
+    }
+
+    private bool TargetsMatch(List<MediaModel> desiredTargets)
+    {
+        if (desiredTargets.Count != _targetSnapshots.Count)
+        {
+            return false;
+        }
+
+        for (int i = 0; i < desiredTargets.Count; i++)
+        {
+            MediaModel target = desiredTargets[i];
+            (MediaModel model, string title) = _targetSnapshots[i];
+            if (target != model || target.Title != title)
             {
-                Targets.Add(collection);
+                return false;
             }
         }
 
-        SelectedTargetIndex = -1;
-        SelectTarget(selected);
-        IsTargetSelectorVisible = Targets.Count > 1;
+        return true;
     }
 
-    private void SelectTarget(MediaModel? target)
+    private void SetSelectedTarget(MediaModel? target)
     {
         int index = target is null ? -1 : Targets.IndexOf(target);
         if (index < 0)
@@ -380,9 +462,13 @@ internal partial class MediaInfoPageViewModel : INotifyPropertyChanged
             return;
         }
 
+        bool selectionChanged = _selectedMedia != target;
         _selectedMedia = target;
         SelectedTargetIndex = index;
-        LoadMediaInfo();
+        if (selectionChanged)
+        {
+            LoadMediaInfo();
+        }
     }
 
     private void LoadMediaInfo()
@@ -460,11 +546,5 @@ internal partial class MediaInfoPageViewModel : INotifyPropertyChanged
         }
 
         return suggestions;
-    }
-
-    private static int CompareByTitle(MediaModel a, MediaModel b)
-    {
-        int result = string.Compare(a.Title, b.Title, ignoreCase: true);
-        return result != 0 ? result : a.Id.CompareTo(b.Id);
     }
 }
